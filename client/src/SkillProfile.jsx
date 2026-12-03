@@ -50,7 +50,11 @@ export default function SkillProfile({ token, project, userName, onSignOut }) {
   }, [url, token, onSignOut]);
 
   // Alternating a trailing no-break space changes the text, so a repeated message is announced again.
-  const announce = (msg) => setStatus((prev) => (prev === msg ? `${msg} ` : msg));
+  const announce = (msg) => setStatus((prev) => (prev === msg ? `${msg} ` : msg));
+
+  // Adding a suggestion or removing a skill deletes the pressed button, so keep focus in that list's
+  // "Other" field instead of letting it fall to the page (WCAG 2.4.3).
+  const keepFocus = (list) => document.getElementById(`${list}-other`).focus();
 
   async function save(next) {
     const previous = profile;
@@ -126,7 +130,11 @@ export default function SkillProfile({ token, project, userName, onSignOut }) {
                   {profile[key].map((name) => (
                     <li key={name} className="skill">
                       <span aria-hidden="true">{text.mark}</span> {name}
-                      <button type="button" aria-label={`Remove ${name} from ${text.removeFrom}`} onClick={() => remove(key, name)}>
+                      <button type="button" aria-label={`Remove ${name} from ${text.removeFrom}`} onClick={() => {
+                          keepFocus(key);
+                          remove(key, name);
+                        }}
+                      >
                         ×
                       </button>
                     </li>
@@ -141,7 +149,14 @@ export default function SkillProfile({ token, project, userName, onSignOut }) {
                   <ul className="suggestions">
                     {available.map((name) => (
                       <li key={name}>
-                        <button type="button" className="secondary" onClick={() => add(key, name)}>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => {
+                            keepFocus(key);
+                            add(key, name);
+                          }}
+                        >
                           <span aria-hidden="true">+ </span>
                           <span className="sr-only">Add </span>
                           {name}
@@ -151,6 +166,9 @@ export default function SkillProfile({ token, project, userName, onSignOut }) {
                     ))}
                   </ul>
                 )}
+                <label className="hint" htmlFor={`${key}-other`}>
+                  {text.other}
+                </label>
                 <form
                   className="skill-form"
                   onSubmit={(e) => {
@@ -159,9 +177,6 @@ export default function SkillProfile({ token, project, userName, onSignOut }) {
                     setTyped((t) => ({ ...t, [key]: '' }));
                   }}
                 >
-                  <label className="sr-only" htmlFor={`${key}-other`}>
-                    {text.other}
-                  </label>
                   <input
                     id={`${key}-other`}
                     placeholder="Other skill…"

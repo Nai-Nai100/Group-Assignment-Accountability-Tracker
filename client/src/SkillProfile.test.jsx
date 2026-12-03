@@ -81,6 +81,16 @@ describe('Skill profile (D1)', () => {
     expect(screen.queryByRole('button', { name: 'Remove Testing from strengths' })).toBeNull();
   });
 
+  test('focus stays in the list after removing a skill or adding a suggestion (WCAG 2.4.3)', async () => {
+    stubApi({ strengths: ['Testing'], wantToPractice: [] });
+    renderProfile();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Testing from strengths' }));
+    expect(screen.getByLabelText('Other strength')).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Front-end to skills to practice' }));
+    expect(screen.getByLabelText('Other skill to practice')).toHaveFocus();
+  });
+
   test('a failed save reverts the change and announces the error', async () => {
     stubApi({ strengths: ['Testing'], wantToPractice: [] }, 'Server says no.');
     renderProfile();

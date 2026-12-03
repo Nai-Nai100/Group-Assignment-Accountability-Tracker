@@ -719,3 +719,14 @@ a.nav-item[aria-current='page'] {
   flex: 1;
   min-width: 0;
 }
+
+/* #16 accessibility review: a focus ring that contrasts with the chip itself (WCAG 1.4.11, 2.4.7), and a
+   solid outline on strength chips that survives forced-colours mode (dashed stays on practice chips). */
+.skill {
+  border: 1.5px solid var(--text);
+}
+
+.skill button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: 1px;
+}
