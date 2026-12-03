@@ -65,7 +65,8 @@ export default function CourseDocuments({ token, project, onSignOut }) {
   async function upload(slot, input) {
     const file = input.files[0];
     input.value = ''; // so choosing the same file again still fires a change
-    if (!file || busy) return;
+    if (!file) return;
+    if (busy) return announce('Wait for the current upload to finish, then try again.');
     const type = fileType(file);
     if (!type) return announce(`${slot.title} not uploaded: choose a PDF or plain text (.txt) file.`);
     if (file.size > MAX_BYTES) return announce(`${slot.title} not uploaded: the file is larger than 20 MB.`);
@@ -86,7 +87,7 @@ export default function CourseDocuments({ token, project, onSignOut }) {
 
   async function saveNote(e) {
     e.preventDefault();
-    if (busy) return;
+    if (busy) return announce('Wait for the current upload to finish, then try again.');
     setBusy('notes');
     try {
       const data = await send('notes', JSON.stringify({ text: note }), { 'Content-Type': 'application/json' });
@@ -136,7 +137,7 @@ export default function CourseDocuments({ token, project, onSignOut }) {
                     <h2 id={`${slot.kind}-heading`}>{slot.title}</h2>
                     <p className="hint">{slot.desc}</p>
                   </div>
-                  <p className="doc-state">
+                  <p className="doc-state" id={`${slot.kind}-state`}>
                     {doc ? (
                       <>
                         <span aria-hidden="true">● </span>Uploaded: <strong>{doc.name}</strong> ({sizeText(doc.size)})
@@ -153,6 +154,9 @@ export default function CourseDocuments({ token, project, onSignOut }) {
                       id={`${slot.kind}-file`}
                       type="file"
                       accept=".pdf,.txt,application/pdf,text/plain"
+                      // The real state (the native control always says "no file chosen") and the RC-08 disclosure,
+                      // so keyboard and screen-reader users hear it before they upload.
+                      aria-describedby={`${slot.kind}-state ai-disclosure`}
                       onChange={(e) => upload(slot, e.target)}
                     />
                   </div>
@@ -160,16 +164,19 @@ export default function CourseDocuments({ token, project, onSignOut }) {
               );
             })}
           </div>
+          <p role="status" className="note">
+            {status}
+          </p>
 
           <form className="card section prof-note" onSubmit={saveNote}>
             <label htmlFor="prof-note">
               <span className="eyebrow">Optional</span>
               <span className="prof-note-title">Notes from your professor</span>
-              <span className="hint" id="prof-note-hint">
-                Anything special your instructor said that isn&apos;t in the documents. The AI reads this together with the
-                documents when it extracts learning objectives.
-              </span>
             </label>
+            <p className="hint" id="prof-note-hint">
+              Anything special your instructor said that isn&apos;t in the documents. The AI reads this together with the
+              documents when it extracts learning objectives.
+            </p>
             <textarea
               id="prof-note"
               rows={4}
@@ -192,7 +199,9 @@ export default function CourseDocuments({ token, project, onSignOut }) {
             objectives. They are visible only to your team and are not used for anything else.
           </p>
           <div className="actions extract">
-            <button type="button" disabled aria-describedby="ai-disclosure extract-hint">
+            {/* aria-disabled, not disabled: it stays focusable so its disclosure and hint are announced. It has no
+                action until extraction is built (#18), which must ignore clicks while aria-disabled is true. */}
+            <button type="button" aria-disabled="true" aria-describedby="ai-disclosure extract-hint">
               Extract learning objectives
             </button>
             <span className="hint" id="extract-hint">
@@ -203,9 +212,6 @@ export default function CourseDocuments({ token, project, onSignOut }) {
           </div>
         </>
       )}
-      <p role="status" className="note">
-        {status}
-      </p>
     </main>
   );
 }

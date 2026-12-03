@@ -125,7 +125,10 @@ function documentsRouter(jwtSecret) {
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'private, no-store',
       });
-      CourseDocument.bucket().openDownloadStream(doc.fileId).on('error', next).pipe(res);
+      CourseDocument.bucket()
+        .openDownloadStream(doc.fileId)
+        .on('error', (err) => (res.headersSent ? res.destroy(err) : next(err))) // mid-stream: cut the download off
+        .pipe(res);
     } catch (err) {
       next(err);
     }
