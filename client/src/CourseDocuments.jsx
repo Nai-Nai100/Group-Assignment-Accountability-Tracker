@@ -1,0 +1,217 @@
+import { useEffect, useRef, useState } from 'react';
+import Refused from './Refused.jsx';
+
+export const MAX_BYTES = 20 * 1024 * 1024; // OQ-05 decision, Issue #17
+const MAX_NOTE = 2000;
+const TYPES = { pdf: 'application/pdf', txt: 'text/plain' };
+
+const SLOTS = [
+  { kind: 'assignment', n: 1, title: 'Assignment prompt', desc: 'The brief for this project: deliverables, scope and due dates.' },
+  { kind: 'syllabus', n: 2, title: 'Course syllabus', desc: "Used to extract the course's learning objectives." },
+];
+
+const sizeText = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
+
+// A browser may leave file.type empty, so fall back to the extension.
+function fileType(file) {
+  if (Object.values(TYPES).includes(file.type)) return file.type;
+  return TYPES[file.name.split('.').pop().toLowerCase()] || '';
+}
+
+// Frame A6b (US-09, RC-08). Lead-only: members see the D6 refusal; the server refuses their uploads too (RC-02).
+// Files go to the API only; the browser never talks to file storage (SDD Figure 1).
+export default function CourseDocuments({ token, project, onSignOut }) {
+  const [docs, setDocs] = useState(null);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState('');
+  const headingRef = useRef(null);
+  const base = `/api/projects/${project.id}/documents`;
+  const isLead = project.role === 'lead';
+
+  const loaded = Boolean(docs || error);
+  useEffect(() => {
+    if (loaded) headingRef.current.focus();
+  }, [loaded]);
+
+  useEffect(() => {
+    if (!isLead) return;
+    fetch(base, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (res) => {
+        if (res.status === 401) return onSignOut();
+        if (!res.ok) throw new Error('Could not load the course documents.');
+        const data = await res.json();
+        setDocs(data.documents);
+        setNote(data.profNote || '');
+      })
+      .catch((err) => setError(err.message));
+  }, [base, token, onSignOut, isLead]);
+
+  // Alternating a trailing no-break space changes the text, so a repeated message is announced again.
+  const announce = (msg) => setStatus((prev) => (prev === msg ? `${msg} ` : msg));
+
+  async function send(path, body, headers) {
+    const res = await fetch(`${base}/${path}`, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, ...headers }, body });
+    if (res.status === 401) {
+      onSignOut();
+      return null;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not save.');
+    return data;
+  }
+
+  async function upload(slot, input) {
+    const file = input.files[0];
+    input.value = ''; // so choosing the same file again still fires a change
+    if (!file) return;
+    if (busy) return announce('Wait for the current upload to finish, then try again.');
+    const type = fileType(file);
+    if (!type) return announce(`${slot.title} not uploaded: choose a PDF or plain text (.txt) file.`);
+    if (file.size > MAX_BYTES) return announce(`${slot.title} not uploaded: the file is larger than 20 MB.`);
+    if (!file.size) return announce(`${slot.title} not uploaded: the file is empty.`);
+    setBusy(slot.kind);
+    announce(`Uploading ${file.name}…`);
+    try {
+      const data = await send(slot.kind, file, { 'Content-Type': type, 'X-File-Name': encodeURIComponent(file.name) });
+      if (!data) return;
+      setDocs((list) => [...list.filter((d) => d.kind !== slot.kind), data.document]);
+      announce(`${slot.title} uploaded: ${data.document.name}.`);
+    } catch (err) {
+      announce(`${slot.title} not uploaded: ${err.message}`);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function saveNote(e) {
+    e.preventDefault();
+    if (busy) return announce('Wait for the current upload to finish, then try again.');
+    setBusy('notes');
+    try {
+      const data = await send('notes', JSON.stringify({ text: note }), { 'Content-Type': 'application/json' });
+      if (data) announce('Notes saved.');
+    } catch (err) {
+      announce(`Notes not saved: ${err.message}`);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  if (!isLead) return <Refused title="Upload course documents" project={project} />;
+  if (!loaded) {
+    return (
+      <main className="page">
+        <p role="status">Loading the course documents…</p>
+      </main>
+    );
+  }
+
+  const uploaded = docs ? docs.length : 0;
+
+  return (
+    <main className="page">
+      <div className="eyebrow">Project setup · Step 1</div>
+      <h1 ref={headingRef} tabIndex={-1}>
+        Upload course documents
+      </h1>
+      <p className="note">
+        Add the assignment prompt and the course syllabus. Learning objectives are extracted from the syllabus as a draft
+        for you to review.
+      </p>
+      {error && (
+        <p role="alert" className="error">
+          Error: {error}
+        </p>
+      )}
+      {docs && (
+        <>
+          <div className="doc-slots">
+            {SLOTS.map((slot) => {
+              const doc = docs.find((d) => d.kind === slot.kind);
+              return (
+                <section key={slot.kind} className="card doc-slot" aria-labelledby={`${slot.kind}-heading`}>
+                  <div>
+                    <div className="eyebrow">Document {slot.n} of 2</div>
+                    <h2 id={`${slot.kind}-heading`}>{slot.title}</h2>
+                    <p className="hint">{slot.desc}</p>
+                  </div>
+                  <p className="doc-state" id={`${slot.kind}-state`}>
+                    {doc ? (
+                      <>
+                        <span aria-hidden="true">● </span>Uploaded: <strong>{doc.name}</strong> ({sizeText(doc.size)})
+                      </>
+                    ) : (
+                      <>
+                        <span aria-hidden="true">○ </span>No file uploaded · PDF or plain text, up to 20 MB
+                      </>
+                    )}
+                  </p>
+                  <div className="file-pick">
+                    <label htmlFor={`${slot.kind}-file`}>{doc ? `Replace the ${slot.title.toLowerCase()}` : `Choose the ${slot.title.toLowerCase()} file`}</label>
+                    <input
+                      id={`${slot.kind}-file`}
+                      type="file"
+                      accept=".pdf,.txt,application/pdf,text/plain"
+                      // The real state (the native control always says "no file chosen") and the RC-08 disclosure,
+                      // so keyboard and screen-reader users hear it before they upload.
+                      aria-describedby={`${slot.kind}-state ai-disclosure`}
+                      onChange={(e) => upload(slot, e.target)}
+                    />
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+          <p role="status" className="note">
+            {status}
+          </p>
+
+          <form className="card section prof-note" onSubmit={saveNote}>
+            <label htmlFor="prof-note">
+              <span className="eyebrow">Optional</span>
+              <span className="prof-note-title">Notes from your professor</span>
+            </label>
+            <p className="hint" id="prof-note-hint">
+              Anything special your instructor said that isn&apos;t in the documents. The AI reads this together with the
+              documents when it extracts learning objectives.
+            </p>
+            <textarea
+              id="prof-note"
+              rows={4}
+              maxLength={MAX_NOTE}
+              aria-describedby="prof-note-hint"
+              placeholder="e.g. Professor said every member must write at least one API route and present part of the demo."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <div>
+              <button type="submit" className="secondary">
+                Save notes
+              </button>
+            </div>
+          </form>
+
+          {/* RC-08: shown before any upload, directly above the extract button (frame A6b). */}
+          <p className="disclosure" id="ai-disclosure">
+            Uploaded documents and your professor&apos;s notes are sent to a third-party AI service to extract learning
+            objectives. They are visible only to your team and are not used for anything else.
+          </p>
+          <div className="actions extract">
+            {/* aria-disabled, not disabled: it stays focusable so its disclosure and hint are announced. It has no
+                action until extraction is built (#18), which must ignore clicks while aria-disabled is true. */}
+            <button type="button" aria-disabled="true" aria-describedby="ai-disclosure extract-hint">
+              Extract learning objectives
+            </button>
+            <span className="hint" id="extract-hint">
+              {uploaded < 2
+                ? `Upload both documents to continue (${uploaded} of 2).`
+                : "Both documents are uploaded. Extracting learning objectives isn't available yet."}
+            </span>
+          </div>
+        </>
+      )}
+    </main>
+  );
+}

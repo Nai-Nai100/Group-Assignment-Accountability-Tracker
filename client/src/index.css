@@ -152,7 +152,8 @@ button,
   cursor: pointer;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   opacity: 0.7;
   cursor: not-allowed;
 }
@@ -790,4 +791,67 @@ a.nav-item[aria-current='page'] {
 
 .add-strip label:first-child {
   flex: 1 1 240px;
+}
+
+/* Frame A6b: upload course documents. The RC-08 disclosure sits directly above the extract button and is
+   always shown, so it is read before anything is uploaded. */
+.doc-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+}
+
+.doc-slot h2,
+.prof-note-title {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.doc-slot .hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.doc-state {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.file-pick input {
+  max-width: 100%;
+}
+
+.prof-note {
+  margin-top: 20px;
+}
+
+.prof-note .hint {
+  font-size: 14px;
+}
+
+textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 7px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  resize: vertical;
+}
+
+.disclosure {
+  margin: 20px 0 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--input-border);
+  border-left: 4px solid var(--text);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  max-width: 70ch;
+}
+
+.actions.extract {
+  align-items: center;
 }

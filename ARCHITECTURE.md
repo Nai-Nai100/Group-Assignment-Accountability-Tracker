@@ -9,7 +9,7 @@
 
 ## 1. System at a glance
 
-A responsive web app (no native mobile) built as a conventional three-tier system with two external services.
+A responsive web app (no native mobile) built as a conventional three-tier system with one external service (the language-model API).
 
 ```
  Browser (React SPA, light + dark theme)
@@ -20,11 +20,12 @@ A responsive web app (no native mobile) built as a conventional three-tier syste
    ├─ objective extraction orchestration
    ├─ allocation engine
    └─ daily notification job (scheduler)
-        │                 │                     │
-        ▼                 ▼                     ▼
- MongoDB Atlas      File/object storage     Language-model API
- (all records,      (syllabi, prompts,      (objective extraction,
-  file metadata)     progress evidence)      server-side only)
+        │                                       │
+        ▼                                       ▼
+ MongoDB Atlas                              Language-model API
+ (all records, file metadata, and file      (objective extraction,
+  bytes in GridFS: syllabi, prompts,          server-side only)
+  progress evidence; OQ-05)
 ```
 
 **The one rule behind the diagram:** the browser talks **only** to the API. It never calls MongoDB, file storage or the AI service directly (SDD Figure 1).
@@ -35,8 +36,8 @@ A responsive web app (no native mobile) built as a conventional three-tier syste
 |---|---|---|
 | **Client** (`/client`, React) | Screens for both roles from one codebase; shows lead-only screens based on the role returned by the API for the open project; light and dark themes | Hold secrets; make authorization decisions; talk to the DB, storage or AI service |
 | **API** (`/server`, Express) | Authentication, all authorization, validation, allocation, extraction orchestration, file upload/download brokering, the notification job | Trust role or project IDs sent by the client without checking membership |
-| **Database** (MongoDB Atlas) | Users, projects, memberships, objectives, milestones, tasks, progress updates, posts, file metadata | Store file bytes, plaintext passwords or API keys |
-| **File storage** | Uploaded course documents and evidence files | Be publicly readable; downloads go through the API or short-lived signed URLs |
+| **Database** (MongoDB Atlas) | Users, projects, memberships, objectives, milestones, tasks, progress updates, posts, file metadata | Store plaintext passwords or API keys |
+| **File storage** (GridFS in the same MongoDB, OQ-05) | Uploaded course documents and evidence files | Be publicly readable; downloads go through the API |
 | **Language-model API** | Turning uploaded document text (plus the lead's optional professor notes) into a *draft* objective list | Be called from the client; receive anything other than that project's course document text and professor notes |
 
 Suggested repo layout (agents may refine, not replace): `/client`, `/server/src/{routes,middleware,models,services,jobs}`, `/docs`, root `.env.example`.
@@ -51,7 +52,7 @@ Role is stored on **Membership**, not on User (DD-05). One user can be lead on o
 | `projects` | name, joinCode, createdBy | Join code is per project (DD-08). |
 | `memberships` | userId, projectId, role (`lead`/`member`) | One per user per project. The source of truth for access. |
 | `profiles` | userId, projectId, strengths[], wantToPractice[] | Lead has one too. |
-| `courseDocuments` | projectId, kind (`assignment`/`syllabus`), storageRef, uploadedBy | Metadata only. |
+| `courseDocuments` | projectId, kind (`assignment`/`syllabus`), fileId (the GridFS file: the storage reference), name, contentType, size, uploadedBy, uploadedAt | Metadata only; bytes in the `courseDocuments` GridFS bucket. One of each kind per project. |
 | `projects.profNote` | text, updatedBy, updatedAt | Optional professor notes for extraction. Same privacy as course documents (RC-08). |
 | `objectives` | projectId, text, status (`draft`/`accepted`) | Allocation reads `accepted` only (RC-04). |
 | `milestones` | projectId, title, dueDate | ≥ 2 per project allowed. |
@@ -119,3 +120,4 @@ When an Issue hits one of these, stop and leave a comment for the human owner. R
 | 2026-11 | OQ-05: uploaded files are stored in MongoDB using GridFS (no separate object storage, so no storage keys) | Human decision, Issue #9 |
 | 2026-11 | Mongoose is the MongoDB ODM; server tests use `mongodb-memory-server` (dev only) and never touch Atlas. Stored role values are `lead` / `member`; the UI shows the friendly labels. Membership has a unique index on (userId, projectId) | Human decision, Issue #10 |
 | 2026-11 | JWT sessions expire after 8 hours with no refresh token; the client keeps the token in `sessionStorage`. The token carries only the user ID, never a role | Human decision, Issue #11 |
+| 2026-12 | OQ-05 confirmed: file bytes in MongoDB GridFS, SDD updated to match. Course documents are PDF or plain text, at most 20 MB each. Uploads use Express's built-in `express.raw()` streamed into GridFS; no `multer` or other upload dependency | Human decision, Issue #17 |
