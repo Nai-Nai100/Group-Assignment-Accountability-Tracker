@@ -12,10 +12,17 @@ const LEAD = { id: '1', name: 'Transit study', role: 'lead', lead: { name: 'Priy
 const MEMBER = { ...LEAD, role: 'member' };
 const PROMPT = { kind: 'assignment', name: 'prompt.pdf', contentType: 'application/pdf', size: 2048, uploadedAt: '2026-12-01T10:00:00Z' };
 const SYLLABUS = { kind: 'syllabus', name: 'syllabus.txt', contentType: 'text/plain', size: 3 * 1048576, uploadedAt: '2026-12-01T10:00:00Z' };
+const DRAFTS = [
+  { id: 'o1', text: 'Design a relational schema.', status: 'draft' },
+  { id: 'o2', text: 'Write unit tests for a REST API.', status: 'draft' },
+];
 
-// GET returns `documents`; PUT /:kind echoes the file back as a document; PUT /notes echoes the text.
-function stubApi(documents = [], { profNote = '', putError, pendingPut } = {}) {
+// GET returns `documents` (and `objectives` for /objectives); PUT /:kind echoes the file back as a document;
+// PUT /notes echoes the text; POST /objectives/extract answers with `extract()` (default: the two DRAFTS).
+function stubApi(documents = [], { profNote = '', putError, pendingPut, objectives = [], extract } = {}) {
   const fetchMock = vi.fn((url, opts = {}) => {
+    if (url.endsWith('/objectives/extract')) return extract ? extract() : json(201, { objectives: DRAFTS });
+    if (url.endsWith('/objectives')) return json(200, { objectives });
     if (opts.method === 'PUT') {
       if (pendingPut) return new Promise(() => {});
       if (putError) return json(400, { error: putError });
@@ -112,7 +119,7 @@ describe('Course documents (A6b)', () => {
     expect(screen.getByText('prompt.pdf').parentElement).toHaveTextContent('Uploaded: prompt.pdf (2 KB)');
     expect(screen.getByText('syllabus.txt').parentElement).toHaveTextContent('Uploaded: syllabus.txt (3.0 MB)');
     expect(screen.getByLabelText('Replace the course syllabus')).toBeInTheDocument();
-    expect(screen.getByText(/Both documents are uploaded\./)).toBeInTheDocument();
+    expect(screen.getByText("You'll review the extracted list before anything is used.")).toBeInTheDocument();
     expect(screen.getByLabelText(/Notes from your professor/)).toHaveValue('Present the demo.');
   });
 
@@ -174,7 +181,7 @@ describe('Course documents (A6b)', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Uploading a.pdf…'));
     choose('Choose the course syllabus file', fileOf('s.pdf', 'application/pdf'));
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Wait for the current upload to finish, then try again.'),
+      expect(screen.getByRole('status')).toHaveTextContent('Wait for the current upload or extraction to finish, then try again.'),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Save notes' }));
     expect(puts(fetchMock)).toHaveLength(1);
@@ -227,6 +234,231 @@ describe('Course documents (A6b)', () => {
   });
 });
 
+describe('Extract learning objectives (#18, US-09, RC-04, RC-12)', () => {
+  const posts = (fetchMock) => fetchMock.mock.calls.filter(([, o]) => o?.method === 'POST');
+  const status = () => screen.getByRole('status');
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  test('extract POSTs to the API, announces the count, and shows the drafts section with focus on its heading', async () => {
+    const fetchMock = stubApi([PROMPT, SYLLABUS]);
+    renderDocs(LEAD);
+    await loaded();
+    expect(screen.queryByRole('region', { name: /Draft learning objectives/ })).toBeNull();
+    const button = extractButton();
+    expect(button).not.toHaveAttribute('aria-disabled');
+    button.focus();
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(status()).toHaveTextContent('2 draft learning objectives extracted. Review them before they are used.'),
+    );
+    const [url, opts] = posts(fetchMock)[0];
+    expect(url).toBe('/api/projects/1/objectives/extract');
+    expect(opts.headers).toEqual({ Authorization: 'Bearer tok123' });
+    expect(puts(fetchMock)).toHaveLength(0); // notes unchanged, so not re-saved
+
+    const heading = screen.getByRole('heading', { level: 2, name: 'Draft learning objectives (2)' });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(heading).toHaveAccessibleDescription(/Draft · not reviewed\. Nothing here is used to allocate tasks/);
+    const region = screen.getByRole('region', { name: 'Draft learning objectives (2)' });
+    expect(within(region).getAllByRole('listitem').map((li) => li.textContent)).toEqual(DRAFTS.map((d) => d.text));
+    expect(screen.getByRole('button', { name: 'Re-extract learning objectives' })).toBeInTheDocument();
+    expect(screen.getByText('Re-extracting replaces the current draft.')).toBeInTheDocument();
+  });
+
+  test('one objective uses the singular message', async () => {
+    stubApi([PROMPT, SYLLABUS], { extract: () => json(201, { objectives: [DRAFTS[0]] }) });
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.click(extractButton());
+    await waitFor(() =>
+      expect(status()).toHaveTextContent(/^1 draft learning objective extracted\. Review them before they are used\.$/),
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Draft learning objectives (1)' })).toBeInTheDocument();
+  });
+
+  test('while extracting, the button says so and other actions ask the user to wait', async () => {
+    const pending = deferred();
+    const fetchMock = stubApi([PROMPT, SYLLABUS], { extract: () => pending.promise });
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.click(extractButton());
+    await waitFor(() => expect(status()).toHaveTextContent('Extracting learning objectives. This can take up to a minute…'));
+    const busyButton = screen.getByRole('button', { name: 'Extracting learning objectives…' });
+    expect(busyButton).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(busyButton);
+    await waitFor(() =>
+      expect(status()).toHaveTextContent('Wait for the current upload or extraction to finish, then try again.'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save notes' }));
+    expect(posts(fetchMock)).toHaveLength(1);
+    expect(puts(fetchMock)).toHaveLength(0);
+    pending.resolve(await json(201, { objectives: DRAFTS }));
+    await screen.findByRole('button', { name: 'Re-extract learning objectives' });
+  });
+
+  test('unsaved notes are saved first ("Saving your notes first…"), then extraction runs', async () => {
+    const notesPut = deferred();
+    const fetchMock = stubApi([PROMPT, SYLLABUS], { profNote: 'Old note.' });
+    const base = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((url, opts = {}) => (url.endsWith('/notes') ? notesPut.promise : base(url, opts)));
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.change(screen.getByLabelText(/Notes from your professor/), { target: { value: '  New note.  ' } });
+    fireEvent.click(extractButton());
+    await waitFor(() => expect(status()).toHaveTextContent('Saving your notes first…'));
+    expect(puts(fetchMock)).toHaveLength(1);
+    expect(JSON.parse(puts(fetchMock)[0][1].body)).toEqual({ text: '  New note.  ' });
+    expect(posts(fetchMock)).toHaveLength(0); // not before the notes are saved
+    notesPut.resolve(await json(200, { profNote: 'New note.' }));
+    await waitFor(() => expect(status()).toHaveTextContent('2 draft learning objectives extracted.'));
+    const order = fetchMock.mock.calls.map(([u, o]) => `${o?.method || 'GET'} ${u}`);
+    expect(order.indexOf('PUT /api/projects/1/documents/notes')).toBeLessThan(order.indexOf('POST /api/projects/1/objectives/extract'));
+  });
+
+  test('a failed notes save stops extraction and is announced', async () => {
+    const fetchMock = stubApi([PROMPT, SYLLABUS], { putError: 'Notes are too long.' });
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.change(screen.getByLabelText(/Notes from your professor/), { target: { value: 'x' } });
+    fireEvent.click(extractButton());
+    await waitFor(() => expect(status()).toHaveTextContent('Not extracted: Notes are too long.'));
+    expect(posts(fetchMock)).toHaveLength(0);
+  });
+
+  test('with fewer than two documents, pressing the aria-disabled button announces why and sends nothing', async () => {
+    const fetchMock = stubApi([PROMPT]);
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.click(extractButton());
+    await waitFor(() => expect(status()).toHaveTextContent('Upload both documents to continue (1 of 2).'));
+    expect(posts(fetchMock)).toHaveLength(0);
+  });
+
+  test('a server error is announced and no drafts appear', async () => {
+    stubApi([PROMPT, SYLLABUS], {
+      extract: () => json(502, { error: 'The AI service could not be reached. Try again in a moment.' }),
+    });
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.click(extractButton());
+    await waitFor(() =>
+      expect(status()).toHaveTextContent('Not extracted: The AI service could not be reached. Try again in a moment.'),
+    );
+    expect(screen.queryByRole('heading', { name: /Draft learning objectives/ })).toBeNull();
+    expect(extractButton()).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('a failed re-extract keeps the earlier drafts on screen', async () => {
+    stubApi([PROMPT, SYLLABUS], { objectives: DRAFTS, extract: () => json(422, { error: 'No learning objectives were found.' }) });
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Re-extract learning objectives' }));
+    await waitFor(() => expect(status()).toHaveTextContent('Not extracted: No learning objectives were found.'));
+    expect(screen.getByRole('heading', { level: 2, name: 'Draft learning objectives (2)' })).toBeInTheDocument();
+  });
+
+  test('if the user moved focus while waiting, focus stays where they put it', async () => {
+    const pending = deferred();
+    stubApi([PROMPT, SYLLABUS], { extract: () => pending.promise });
+    renderDocs(LEAD);
+    await loaded();
+    const button = extractButton();
+    button.focus();
+    fireEvent.click(button);
+    await waitFor(() => expect(status()).toHaveTextContent('Extracting learning objectives.'));
+    const notes = screen.getByLabelText(/Notes from your professor/);
+    notes.focus();
+    pending.resolve(await json(201, { objectives: DRAFTS }));
+    await screen.findByRole('heading', { level: 2, name: 'Draft learning objectives (2)' });
+    await tick();
+    await tick();
+    expect(notes).toHaveFocus();
+  });
+
+  test('on load, existing drafts are shown (accepted ones are not drafts) and the button says Re-extract', async () => {
+    stubApi([PROMPT, SYLLABUS], { objectives: [...DRAFTS, { id: 'o3', text: 'Accepted one.', status: 'accepted' }] });
+    renderDocs(LEAD);
+    await loaded();
+    const region = screen.getByRole('region', { name: 'Draft learning objectives (2)' });
+    expect(within(region).queryByText('Accepted one.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Re-extract learning objectives' })).toBeInTheDocument();
+  });
+
+  test('if GET objectives fails on load, the page still loads with no drafts and no error', async () => {
+    const fetchMock = stubApi([PROMPT, SYLLABUS]);
+    const base = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((url, opts) => (url.endsWith('/objectives') ? json(500, { error: 'x' }) : base(url, opts)));
+    renderDocs(LEAD);
+    await loaded();
+    await screen.findByText('prompt.pdf');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /Draft learning objectives/ })).toBeNull();
+    expect(extractButton()).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('a 401 on GET objectives or on extract signs out', async () => {
+    const onSignOut = vi.fn();
+    const fetchMock = stubApi([PROMPT, SYLLABUS]);
+    const base = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((url, opts) => (url.endsWith('/objectives') ? json(401, {}) : base(url, opts)));
+    render(<CourseDocuments token="tok123" project={LEAD} onSignOut={onSignOut} />);
+    await waitFor(() => expect(onSignOut).toHaveBeenCalledTimes(1));
+    cleanup();
+
+    const onSignOut2 = vi.fn();
+    stubApi([PROMPT, SYLLABUS], { extract: () => json(401, {}) });
+    render(<CourseDocuments token="tok123" project={LEAD} onSignOut={onSignOut2} />);
+    await loaded();
+    fireEvent.click(extractButton());
+    await waitFor(() => expect(onSignOut2).toHaveBeenCalledTimes(1));
+  });
+
+  test('a member never loads objectives or sees the extract button', async () => {
+    const fetchMock = stubApi([PROMPT, SYLLABUS]);
+    renderDocs(MEMBER);
+    await loaded();
+    expect(screen.queryByRole('button', { name: /extract learning objectives/i })).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test('SDD Figure 1: load, notes save and extract all go to /api/projects/', async () => {
+    const fetchMock = stubApi([PROMPT, SYLLABUS]);
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.change(screen.getByLabelText(/Notes from your professor/), { target: { value: 'n' } });
+    fireEvent.click(extractButton());
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1));
+    expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(4);
+    for (const [url] of fetchMock.mock.calls) expect(url.startsWith('/api/projects/')).toBe(true);
+  });
+
+  test('RC-12: no client source contains an AI key, the Gemini endpoint or its key header', () => {
+    const dir = dirname(fileURLToPath(import.meta.url));
+    const root = join(dir, '..');
+    const files = [];
+    const walk = (d) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        if (['node_modules', 'dist', '.git'].includes(e.name)) continue;
+        const p = join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(jsx?|html|json|css)$/.test(e.name) && !e.name.includes('.test.') && e.name !== 'package-lock.json') files.push(p);
+      }
+    };
+    walk(root);
+    expect(files.some((f) => f.endsWith('CourseDocuments.jsx'))).toBe(true);
+    for (const f of files) {
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(/generativelanguage|gemini|GEMINI_API_KEY|x-goog-api-key|AIza/i);
+    }
+  });
+});
+
 describe('navigation', () => {
   function openApp(role, hash) {
     sessionStorage.setItem('token', 'tok123');
@@ -238,6 +470,7 @@ describe('navigation', () => {
       '/api/projects/1': () =>
         json(200, { project: { ...project, lead: { name: 'Priya' }, members: [{ id: 'u1', name: 'Priya', role: 'lead' }] } }),
       [URL]: () => json(200, { documents: [], profNote: '' }),
+      '/api/projects/1/objectives': () => json(200, { objectives: [] }),
     };
     vi.stubGlobal('fetch', vi.fn((url) => (routes[url] || (() => json(200, {})))()));
     render(<App />);

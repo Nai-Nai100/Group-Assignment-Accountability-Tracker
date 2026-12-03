@@ -228,8 +228,9 @@ File storage. Uploaded course documents and progress evidence are stored in Mong
 from the records that describe them: those records hold metadata and a reference to the stored file. Course
 documents are PDF or plain text, at most 20 MB each. Files are uploaded and downloaded only through the API.
 Objective extraction service. An external language-model API that reads the uploaded assignment and syllabus
-text and returns a candidate list of learning objectives for the lead to review. The extraction approach is not yet
-final - see OQ-01.
+text and returns a candidate list of learning objectives for the lead to review. Per OQ-01 (decided) this is the
+Gemini API, called from the server only; the server first reads the text out of PDFs itself, so only document text
+and the professor's notes are sent.
 Technology                   Rationale                       Usage                       Residency
 React                        Component model suits a         Client application:         User's browser, served as
                              dashboard with repeated         profiles, allocation        static assets from the
@@ -379,15 +380,15 @@ The instructor remains a stakeholder, not a user.
 7.2 Open Questions, Assumptions & Risks
 The following items are unresolved. A later implementation should not silently decide them.
 ID / Topic                                                Open Question, Assumption, or Risk
-OQ-01 - Objective Extraction Method                       The leading option is a language-model API call on the
-                                                          uploaded text, because syllabus formats vary too
-                                                          widely for reliable rule-based parsing. A rules-and-
-                                                          keywords approach would avoid an external
-                                                          dependency and the privacy disclosure in RC-08.
-                                                          Resolution requires testing extraction against several
-                                                          real syllabi, including this course's own, and
-                                                          comparing the results against a hand-written objective
-                                                          list.
+OQ-01 - Objective Extraction Method                       Decided (2026-11, confirmed 2026-12): a language-model
+                                                          API, the Gemini API, called server-side only, because
+                                                          syllabus formats vary too widely for reliable rule-
+                                                          based parsing. The RC-08 disclosure therefore applies.
+                                                          The server extracts PDF text itself and sends only
+                                                          document text and the professor's notes. Automated
+                                                          tests use a synthetic syllabus and a mocked API; the
+                                                          human owner checks quality by hand against this
+                                                          course's syllabus through the running application.
 OQ-02 - Allocation Weighting Rule                           How strongly the system should favor a learning
                                                             opportunity over an existing strength is not yet
                                                             defined as a concrete rule. This needs a stated formula
@@ -427,5 +428,5 @@ Downstream                                                  catch it, every subs
 •   CSCI 5520 Software Design Document Template and Safe Alert completed SDD example (course materials).
 Document Status: Complete for Challenges #1 and #2. Section 6.2 requires the public prototype link to be pasted
 in before the document is exported to PDF. The open questions were left open by design and are not decided by
-the prototype. OQ-05 has since been decided by the human owner (Section 7.2).
+the prototype. OQ-01 and OQ-05 have since been decided by the human owner (Section 7.2).
 ```

@@ -4,14 +4,15 @@
   "scripts": {
     "start": "node --env-file-if-exists=../.env src/index.js",
     "dev": "node --watch --env-file-if-exists=../.env src/index.js",
-    "test": "jest",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "seed": "node --env-file-if-exists=../.env scripts/seed.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.24.10"
+    "mongoose": "^8.24.10",
+    "pdf-parse": "2.4.5"
   },
   "devDependencies": {
     "jest": "^29.7.0",
