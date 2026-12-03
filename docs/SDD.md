@@ -426,6 +426,6 @@ Downstream                                                  catch it, every subs
 •   Figma Education: https://www.figma.com/education/
 •   CSCI 5520 Software Design Document Template and Safe Alert completed SDD example (course materials).
 Document Status: Complete for Challenges #1 and #2. Section 6.2 requires the public prototype link to be pasted
-in before the document is exported to PDF. OQ-01 to OQ-05 remain open by design and are not decided by the
-prototype.
+in before the document is exported to PDF. The open questions were left open by design and are not decided by
+the prototype. OQ-05 has since been decided by the human owner (Section 7.2).
 ```

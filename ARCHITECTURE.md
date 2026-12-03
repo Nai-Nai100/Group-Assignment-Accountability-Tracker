@@ -52,7 +52,7 @@ Role is stored on **Membership**, not on User (DD-05). One user can be lead on o
 | `projects` | name, joinCode, createdBy | Join code is per project (DD-08). |
 | `memberships` | userId, projectId, role (`lead`/`member`) | One per user per project. The source of truth for access. |
 | `profiles` | userId, projectId, strengths[], wantToPractice[] | Lead has one too. |
-| `courseDocuments` | projectId, kind (`assignment`/`syllabus`), storageRef, uploadedBy | Metadata only. |
+| `courseDocuments` | projectId, kind (`assignment`/`syllabus`), fileId (the GridFS file: the storage reference), name, contentType, size, uploadedBy, uploadedAt | Metadata only; bytes in the `courseDocuments` GridFS bucket. One of each kind per project. |
 | `projects.profNote` | text, updatedBy, updatedAt | Optional professor notes for extraction. Same privacy as course documents (RC-08). |
 | `objectives` | projectId, text, status (`draft`/`accepted`) | Allocation reads `accepted` only (RC-04). |
 | `milestones` | projectId, title, dueDate | ≥ 2 per project allowed. |

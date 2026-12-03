@@ -20,7 +20,7 @@ The implementation must preserve the SDD's two central commitments: the system a
 
 - Interactive UI/UX prototype (Flow A frames A1-A11, Flow B B1-B9, Flow C C1-C2, Other screens D1-D7; light and dark themes): https://claude.ai/artifact/HKfsTPMQ3MnF5tz9CNLFDS (original Claude Design link in SDD Section 6.2).
 
-- Architecture reference: SDD Figure 1 - three-tier web architecture with object storage and language-model API.
+- Architecture reference: SDD Figure 1 - three-tier web architecture with file storage in MongoDB GridFS (OQ-05) and a language-model API.
 
 - Experience-flow reference: SDD Figure 2 - team lead setup path and team member working path.
 
@@ -157,7 +157,7 @@ US-02, US-09, US-10; RC-02, RC-04, RC-08, RC-12; DD-02; OQ-01 (extraction method
 
 ### Dependencies & Sequence Notes
 
-Requires the Phase 1 membership model and authorization middleware. OQ-01 (language-model API vs. rules-based extraction) and OQ-05 (object storage vs. database) must be decided by the human owner before the extraction and upload issues are implemented; the skill profile issue can start immediately and in parallel. Extraction quality should be tested against at least the CSCI 5520 syllabus before Phase 3 depends on it.
+Requires the Phase 1 membership model and authorization middleware. OQ-01 (language-model API vs. rules-based extraction) and OQ-05 (object storage vs. database) had to be decided by the human owner before the extraction and upload issues were implemented; both are now decided (ARCHITECTURE.md Section 8); the skill profile issue can start immediately and in parallel. Extraction quality should be tested against at least the CSCI 5520 syllabus before Phase 3 depends on it.
 
 ### Relevant UI/UX Artifacts
 
@@ -376,7 +376,7 @@ Each candidate item becomes one GitHub Issue, drafted by Claude Code from this p
 | TMP-06 | Implement join-a-project-by-code flow                                      | 1         | US-15; RC-01; DD-08               | TMP-05                 | Frames B2, B3, B4, D7.                      |
 | TMP-07 | Build project list with per-project role and lead-only refusal screen      | 1         | US-14; RC-02, RC-09               | TMP-04                 | Frames A2, A5, B5, D4, D6.                  |
 | TMP-08 | Build member skill profile (strengths and skills to practice)              | 2         | US-02                             | Phase 1                | Frame D1. Lead completes one too.           |
-| TMP-09 | Implement course document upload with RC-08 disclosure                     | 2         | US-09; RC-08; OQ-05               | Phase 1                | Frame A6b. Needs OQ-05 decision.            |
+| TMP-09 | Implement course document upload with RC-08 disclosure                     | 2         | US-09; RC-08; OQ-05               | Phase 1                | Frame A6b. OQ-05 decided: GridFS.           |
 | TMP-10 | Implement server-side learning objective extraction                        | 2         | US-09; RC-04, RC-12; DD-02; OQ-01 | TMP-09                 | Needs OQ-01 decision. Server-side only.     |
 | TMP-11 | Build learning objective review with draft vs. accepted state              | 2         | US-10; RC-04                      | TMP-10                 | Frame A7 (draft vs accepted).               |
 | TMP-12 | Implement milestone creation and listing                                   | 3         | US-12; RC-02                      | Phase 1                | Frame A8. Can run parallel to Phase 2.      |
