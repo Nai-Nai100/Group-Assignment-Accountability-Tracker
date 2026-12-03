@@ -22,6 +22,19 @@ courseDocumentSchema.index({ projectId: 1, kind: 1 }, { unique: true });
 courseDocumentSchema.statics.bucket = () =>
   new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'courseDocuments' });
 
+// This document's bytes, read from GridFS into memory (at most 20 MB).
+courseDocumentSchema.methods.readBytes = function readBytes() {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    this.constructor
+      .bucket()
+      .openDownloadStream(this.fileId)
+      .on('data', (c) => chunks.push(c))
+      .on('error', reject)
+      .on('end', () => resolve(Buffer.concat(chunks)));
+  });
+};
+
 // Does the content match its declared type? A PDF starts with "%PDF-"; plain text is UTF-8 with no NUL bytes.
 courseDocumentSchema.statics.contentMatches = function contentMatches(buffer, type) {
   if (type === 'application/pdf') return buffer.subarray(0, 5).toString('latin1') === '%PDF-';
