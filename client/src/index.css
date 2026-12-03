@@ -1,0 +1,885 @@
+/* Theme tokens. Values follow the prototype. Dark follows the system setting unless the
+   theme toggle sets data-theme on <html> (Issue #56). */
+:root {
+  --bg: #d9dde0;
+  --surface: #f4f5f6;
+  --bar: #eceef0;
+  --text: #24272b;
+  --muted: #555b61;
+  --border: #c3c9ce;
+  --input-border: #6f7983;
+  --accent: #4aa9aa;
+  --accent-border: #2a7d7e;
+  --accent-text: #24272b;
+  --brand: #1f6f71;
+  --error-bg: oklch(0.96 0.02 25);
+  --error-border: oklch(0.75 0.08 25);
+  --error-text: oklch(0.4 0.12 25);
+  --focus: oklch(0.36 0.022 240);
+  --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Source Serif 4', Georgia, serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #1b1e22;
+    --surface: #262a2f;
+    --bar: #202328;
+    --text: #e6e8ea;
+    --muted: #a3aab1;
+    --border: #3c434a;
+    --input-border: #6f7983;
+    --accent-text: #14171a;
+    --brand: #7fd0cf;
+    --error-bg: oklch(0.24 0.02 25);
+    --error-border: oklch(0.45 0.08 25);
+    --error-text: oklch(0.8 0.12 25);
+    --focus: oklch(0.84 0.022 240);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #1b1e22;
+  --surface: #262a2f;
+  --bar: #202328;
+  --text: #e6e8ea;
+  --muted: #a3aab1;
+  --border: #3c434a;
+  --input-border: #6f7983;
+  --accent-text: #14171a;
+  --brand: #7fd0cf;
+  --error-bg: oklch(0.24 0.02 25);
+  --error-border: oklch(0.45 0.08 25);
+  --error-text: oklch(0.8 0.12 25);
+  --focus: oklch(0.84 0.022 240);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.signin {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 40px 16px;
+  box-sizing: border-box;
+}
+
+.signin-inner {
+  width: 100%;
+  max-width: 420px;
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.signin h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 34px;
+  line-height: 1.15;
+  margin: 4px 0 24px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+input {
+  padding: 10px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 7px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+}
+
+button,
+.button {
+  padding: 11px 16px;
+  border-radius: 7px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled,
+button[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Example text in inputs must meet 4.5:1 too. */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Read by screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Frames A3/A4: page heading, secondary buttons, join code. */
+.page h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.2;
+  margin: 4px 0 8px;
+}
+
+.page > .note {
+  max-width: 62ch;
+  margin-bottom: 12px;
+}
+
+.narrow {
+  max-width: 620px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+button.secondary {
+  background: var(--surface);
+  border-color: var(--input-border);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.code-card {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.join-code {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+}
+
+/* Frames B2/D7: join by code. */
+.hint {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.link-button {
+  width: 100%;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.code-input {
+  max-width: 220px;
+  font-family: var(--mono);
+  font-size: 20px;
+  letter-spacing: 0.3em;
+}
+
+.join-form {
+  margin: 0;
+  padding: 18px;
+  gap: 12px;
+  max-width: 620px;
+}
+
+/* A label, its input and a hint kept outside the label (so the hint isn't part of the input's name). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Frames A2/A5/B5/D6: links, breadcrumb, project cards, dashboard sections, refusal. */
+a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+
+
+.section {
+  margin-bottom: 16px;
+  max-width: 620px;
+}
+
+.refusal {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* ---- Prototype design (#56): headings, link-buttons, app shell, sidebar, project cards, chips. ---- */
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.page h1 {
+  font-size: 30px;
+}
+
+.card h2,
+.section h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+/* A link that looks like a button (navigation stays a link). */
+a.button {
+  display: inline-block;
+  text-decoration: none;
+  color: var(--accent-text);
+}
+
+a.button.secondary,
+button.secondary {
+  background: var(--surface);
+  border-color: var(--input-border);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px clamp(16px, 3vw, 32px);
+  background: var(--bar);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar-title .eyebrow {
+  font-size: 11px;
+  color: var(--brand);
+}
+
+.topbar-title .title {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.topbar-actions,
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.topbar-user {
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.topbar-user .who {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.topbar-user .name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.topbar-user .role {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.topbar .button,
+.topbar button {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.app-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  flex: 1;
+}
+
+/* Top bar + body fill the window exactly, so a short page never scrolls. */
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The status line keeps its live region but takes no space while empty. */
+.page > [role='status']:empty {
+  margin: 0;
+}
+
+.app-body > main {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+  max-width: 960px;
+  padding: 20px clamp(16px, 3vw, 32px);
+}
+
+.sidebar {
+  flex: 0 0 236px;
+  box-sizing: border-box;
+  padding: 24px 14px;
+  background: var(--bar);
+  border-right: 1px solid var(--border);
+}
+
+.sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar .eyebrow {
+  font-size: 11px;
+  margin: 16px 12px 6px;
+  overflow-wrap: anywhere;
+}
+
+.sidebar .back {
+  display: block;
+  padding: 9px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 7px;
+  font-weight: 500;
+  font-size: 14.5px;
+  text-decoration: none;
+}
+
+.nav-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 14.5px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+a.nav-item[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* Not built yet: plain text, not a control, so it can't be focused or clicked. */
+.nav-item.disabled {
+  color: var(--muted);
+}
+
+.soon {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border: 1px solid var(--input-border);
+  border-radius: 999px;
+}
+
+.project-grid {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 360px) {
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.project-card {
+  padding: 18px;
+  gap: 8px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.project-card .card-top {
+  display: flex;
+  justify-content: flex-end; /* chip stays top-right when there is no course */
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.project-card .course {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin-right: auto;
+}
+
+.project-card .meta {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.project-card .meta p {
+  margin: 0;
+}
+
+.project-card h2 {
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.project-card .button {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 8px 14px;
+}
+
+.chip {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.chip.lead {
+  border-color: var(--text);
+}
+
+button.new-project {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 18px;
+  border: 2px dashed var(--input-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-weight: 400;
+}
+
+button.new-project .big {
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+button.new-project .note {
+  font-size: 14px;
+}
+
+/* Accessibility fixes (#56 review). */
+a.nav-item[aria-current='page'] {
+  box-shadow: inset 3px 0 0 var(--accent-border); /* a cue besides the fill colour */
+}
+
+@media (max-width: 600px) {
+  .sidebar {
+    flex-basis: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.project-card h2,
+.project-card .course,
+.project-card .meta,
+.topbar-user .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.topbar-user .who {
+  min-width: 0;
+}
+
+.sr-only {
+  margin: -1px;
+  padding: 0;
+  border: 0;
+}
+
+/* Frame D1: skill profile. Strengths are solid chips, skills to practice are dashed; each also has its own
+   symbol (✓ / ↗), so the lists differ by more than colour (RC-09). */
+.skill-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.skill-list h2 {
+  font-family: var(--serif);
+  font-size: 22px;
+}
+
+.skill-list.wantToPractice {
+  border: 2px dashed var(--input-border);
+}
+
+.skill-list .hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.skills,
+.suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 7px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.wantToPractice .skill {
+  border-radius: 999px;
+  border: 1.5px dashed var(--text);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.skill button {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.skill-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.skill-add h3 {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.suggestions button {
+  padding: 5px 10px;
+  font-size: 13.5px;
+}
+
+.skill-form {
+  display: flex;
+  gap: 8px;
+}
+
+.skill-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* #16 accessibility review: a focus ring that contrasts with the chip itself (WCAG 1.4.11, 2.4.7), and a
+   solid outline on strength chips that survives forced-colours mode (dashed stays on practice chips). */
+.skill {
+  border: 1.5px solid var(--text);
+}
+
+.skill button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: 1px;
+}
+
+/* Frame A8: milestones. The add strip's labels use --text, not --muted: the RC-09 fix for the add-item
+   label that measured 4.44:1 in the prototype. */
+.card.milestones {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.milestone-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.milestone-list li,
+.milestone-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.milestone-n {
+  width: 96px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.milestone-title {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.milestone-date {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.add-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--bar);
+}
+
+.add-strip label {
+  color: var(--text);
+}
+
+.add-strip label:first-child {
+  flex: 1 1 240px;
+}
+
+/* Frame A6b: upload course documents. The RC-08 disclosure sits directly above the extract button and is
+   always shown, so it is read before anything is uploaded. */
+.doc-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+}
+
+.doc-slot h2,
+.prof-note-title {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.doc-slot .hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.doc-state {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.file-pick input {
+  max-width: 100%;
+}
+
+.prof-note {
+  margin-top: 20px;
+}
+
+.prof-note .hint {
+  font-size: 14px;
+}
+
+textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 7px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  resize: vertical;
+}
+
+.disclosure {
+  margin: 20px 0 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--input-border);
+  border-left: 4px solid var(--text);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  max-width: 70ch;
+}
+
+.actions.extract {
+  align-items: center;
+}
+
+/* Extracted objectives (#18). Unreviewed drafts are marked by symbol, text and a dashed border, not by
+   colour alone (RC-04, RC-09). Review and acceptance are frame A7 (#19). */
+.drafts {
+  margin-top: 20px;
+  border: 2px dashed var(--input-border);
+}
+
+.drafts h2 {
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+.draft-tag {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.draft-list {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
