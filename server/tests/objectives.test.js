@@ -296,6 +296,57 @@ describe('POST /extract failure paths leave drafts unchanged', () => {
   });
 });
 
+describe("Gemini failures are logged to the server terminal, without the key", () => {
+  let logSpy;
+  beforeEach(() => {
+    logSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => logSpy.mockRestore());
+  const logged = () => logSpy.mock.calls.map((c) => c.join(' ')).join('\n');
+
+  test("an error reply logs Google's HTTP status and message; the browser message is unchanged", async () => {
+    const body = { error: { code: 400, status: 'INVALID_ARGUMENT', message: `API key not valid: ${KEY}. Please pass a valid API key.` } };
+    fetchSpy.mockImplementation(async () => new Response(JSON.stringify(body), { status: 400 }));
+    await uploadBoth(projA, priya);
+    const res = await extract(projA, priya);
+    expect(res.status).toBe(502);
+    expect(res.body.error).toBe('The AI service could not extract learning objectives. Try again in a moment.');
+    expect(logged()).toMatch(/HTTP 400 INVALID_ARGUMENT: API key not valid/);
+    expect(logged()).not.toContain(KEY);
+    expect(logged()).toContain('[key removed]');
+  });
+
+  test('a key-shaped string Google echoes back is removed too', async () => {
+    const echoed = `AIza${'x'.repeat(35)}`;
+    fetchSpy.mockImplementation(async () => new Response(`Forbidden for ${echoed}`, { status: 403 }));
+    await uploadBoth(projA, priya);
+    await extract(projA, priya);
+    expect(logged()).toMatch(/HTTP 403 Forbidden for \[key removed\]/);
+    expect(logged()).not.toContain(echoed);
+  });
+
+  test('a network failure logs its reason', async () => {
+    fetchSpy.mockImplementation(() => Promise.reject(new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } })));
+    await uploadBoth(projA, priya);
+    const res = await extract(projA, priya);
+    expect(res.body.error).toBe('The AI service could not be reached. Try again in a moment.');
+    expect(logged()).toMatch(/request failed before a reply: TypeError: fetch failed \(ENOTFOUND\)/);
+  });
+
+  test('an unreadable reply logs only why Google stopped, never the reply or document text', async () => {
+    fetchSpy.mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ candidates: [{ finishReason: 'SAFETY', content: { parts: [{ text: 'secret syllabus words' }] } }] }), {
+          status: 200,
+        }),
+    );
+    await uploadBoth(projA, priya);
+    await extract(projA, priya);
+    expect(logged()).toMatch(/finishReason SAFETY, blockReason none/);
+    expect(logged()).not.toMatch(/secret syllabus words|Design|syllabus text/i);
+  });
+});
+
 describe('access control (RC-02, RC-03, RC-08)', () => {
   test('a team member triggering extraction gets 403; no AI call, nothing stored', async () => {
     await uploadBoth(projA, priya);
