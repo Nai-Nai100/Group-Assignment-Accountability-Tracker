@@ -25,6 +25,7 @@ export default function Milestones({ token, project, onSignOut }) {
   const [busy, setBusy] = useState(false);
   const headingRef = useRef(null);
   const titleRef = useRef(null);
+  const dateRef = useRef(null);
   const url = `/api/projects/${project.id}/milestones`;
   const isLead = project.role === 'lead';
 
@@ -48,8 +49,9 @@ export default function Milestones({ token, project, onSignOut }) {
 
   async function addMilestone(e) {
     e.preventDefault();
+    if (busy) return; // the button is never disabled, so keyboard focus stays on it (WCAG 2.4.3)
     if (!title.trim() || !dueDate) {
-      titleRef.current.focus();
+      (title.trim() ? dateRef : titleRef).current.focus();
       return announce('Give the milestone a name and a date.');
     }
     setBusy(true);
@@ -122,9 +124,9 @@ export default function Milestones({ token, project, onSignOut }) {
               </label>
               <label>
                 New milestone date
-                <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                <input ref={dateRef} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
               </label>
-              <button type="submit" className="secondary" disabled={busy}>
+              <button type="submit" className="secondary" aria-disabled={busy || undefined}>
                 <span aria-hidden="true">+ </span>Add milestone
               </button>
             </form>
