@@ -730,3 +730,64 @@ a.nav-item[aria-current='page'] {
   outline-color: currentColor;
   outline-offset: 1px;
 }
+
+/* Frame A8: milestones. The add strip's labels use --text, not --muted: the RC-09 fix for the add-item
+   label that measured 4.44:1 in the prototype. */
+.card.milestones {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.milestone-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.milestone-list li,
+.milestone-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.milestone-n {
+  width: 96px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.milestone-title {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.milestone-date {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.add-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--bar);
+}
+
+.add-strip label {
+  color: var(--text);
+}
+
+.add-strip label:first-child {
+  flex: 1 1 240px;
+}

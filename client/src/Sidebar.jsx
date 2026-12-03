@@ -13,7 +13,7 @@ const SETUP = [
   { label: 'Invite Team Members', screen: 'invite' },
   { label: 'Upload Course Documents' },
   { label: 'Learning Objectives' },
-  { label: 'Milestones' },
+  { label: 'Milestones', screen: 'milestones' },
   { label: 'Proposed Allocation' },
 ];
 
