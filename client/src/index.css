@@ -855,3 +855,31 @@ textarea {
 .actions.extract {
   align-items: center;
 }
+
+/* Extracted objectives (#18). Unreviewed drafts are marked by symbol, text and a dashed border, not by
+   colour alone (RC-04, RC-09). Review and acceptance are frame A7 (#19). */
+.drafts {
+  margin-top: 20px;
+  border: 2px dashed var(--input-border);
+}
+
+.drafts h2 {
+  font-family: var(--serif);
+  font-size: 20px;
+}
+
+.draft-tag {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.draft-list {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
