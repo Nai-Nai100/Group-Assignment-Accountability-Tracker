@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Dashboard from './Dashboard.jsx';
 import Invite from './Invite.jsx';
+import SkillProfile from './SkillProfile.jsx';
 import Shell from './Shell.jsx';
 import Sidebar from './Sidebar.jsx';
 import { ROLE_LABELS } from './Dashboard.jsx';
@@ -55,6 +56,8 @@ export default function ProjectPage({ token, projectId, screen, onSignOut, userN
     content = <Dashboard project={project} />;
   } else if (screen === 'invite') {
     content = <Invite token={token} project={project} onSignOut={onSignOut} />;
+  } else if (screen === 'profile') {
+    content = <SkillProfile token={token} project={project} userName={userName} onSignOut={onSignOut} />;
   } else {
     content = (
       <Message title="Page not found">
