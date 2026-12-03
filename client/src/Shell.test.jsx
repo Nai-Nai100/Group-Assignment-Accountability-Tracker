@@ -15,7 +15,7 @@ const project = (id, name, role) => ({
 });
 
 const MAIN_SOON = ['My Tasks', 'Team Progress', 'Discussion Board', 'Shared Files'];
-const SETUP_SOON = ['Upload Course Documents', 'Learning Objectives', 'Proposed Allocation'];
+const SETUP_SOON = ['Learning Objectives', 'Proposed Allocation'];
 
 function stubApi() {
   const routes = {

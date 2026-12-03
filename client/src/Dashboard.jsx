@@ -30,6 +30,9 @@ export default function Dashboard({ project }) {
               <a href={`#/projects/${project.id}/invite`}>Invite team members</a>
             </li>
             <li>
+              <a href={`#/projects/${project.id}/documents`}>Upload course documents</a>
+            </li>
+            <li>
               <a href={`#/projects/${project.id}/milestones`}>Milestones</a>
             </li>
           </ul>
