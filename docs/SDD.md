@@ -215,8 +215,8 @@ API key are held server-side in environment configuration. They are never embedd
 to the repository.
 5 Platform & Architecture
 5.1 System Components & Technology Choices
-The system is a conventional three-tier web application with two external dependencies: object storage for
-uploaded files and an AI service for extracting learning objectives from course documents.
+The system is a conventional three-tier web application with one external dependency: an AI service for
+extracting learning objectives from course documents. Uploaded files are stored in the database (OQ-05, decided).
 Client. A single-page web application providing the member and lead experiences from one codebase, with the
 lead-only screens shown according to the role the signed-in user holds on the open project. The client ships a light
 and a dark theme.
@@ -224,8 +224,9 @@ Application server. A REST API that holds all authorization logic, performs obje
 and runs the scheduled job that generates deadline notifications.
 Database. Document storage for users, teams, projects, learning objectives, milestones, tasks, progress updates,
 board posts, and file metadata.
-File storage. Uploaded course documents and progress evidence are stored as objects outside the database; the
-database holds only their metadata and references.
+File storage. Uploaded course documents and progress evidence are stored in MongoDB using GridFS, kept apart
+from the records that describe them: those records hold metadata and a reference to the stored file. Course
+documents are PDF or plain text, at most 20 MB each. Files are uploaded and downloaded only through the API.
 Objective extraction service. An external language-model API that reads the uploaded assignment and syllabus
 text and returns a candidate list of learning objectives for the lead to review. The extraction approach is not yet
 final - see OQ-01.
@@ -254,11 +255,10 @@ bcrypt password hashing      documented approach             and role claims enf
                              adequate for a project          on every API request.
                              with no institutional
                              single sign-on available.
-Cloud object storage         Keeps uploaded                  Storage of syllabi,         Third-party object-
-                             documents and evidence         assignment prompts, and     storage service.
-                             files out of the database      progress evidence.
-                             and allows direct, access-
-                             controlled download.
+MongoDB GridFS               No second service, account,    Storage of syllabi,         Same managed database
+                             or storage keys; files         assignment prompts, and     as the records (Atlas).
+                             stay behind the API's          progress evidence.
+                             access control (OQ-05).
 Language-model API           Course documents are           Extracting candidate        Third-party AI service,
                              unstructured prose; rule-      learning objectives from    called server-side only.
                              based parsing of arbitrary     uploaded documents,
@@ -270,10 +270,10 @@ here as settled.
 
 5.2 Architecture Diagram & Explanation
 Figure 1 shows the system architecture. The browser client communicates with the application server over HTTPS
-using a REST API; it never contacts the database, the object store, or the AI service directly. Three flows carry most
+using a REST API; it never contacts the database, file storage, or the AI service directly. Three flows carry most
 of the system's meaning.
 Document intake and extraction. The lead uploads the assignment and syllabus. The server stores the files in
-object storage, sends the extracted text and any professor notes to the language-model API, and writes the returned candidate objectives
+the database (GridFS), sends the extracted text and any professor notes to the language-model API, and writes the returned candidate objectives
 to the database marked as unreviewed. The lead's review turns them into the accepted objective list (RC-04).
 Allocation. The server reads the accepted objectives together with every member's skill profile and the project's
 milestones, computes a proposed set of tasks with assignees and reasons, and returns it to the lead for
@@ -282,6 +282,8 @@ Notification. A scheduled job on the application server runs daily, finds milest
 identifies members with incomplete tasks on them, and dispatches notifications. It is driven by milestone dates
 rather than by user activity (RC-11).
                               Figure 1: Architecture of the Group Project Accountability Tracker.
+Note (Dec 2026): Figure 1 still draws a separate object store. Per OQ-05 that box is MongoDB GridFS, inside the
+database; every other part of the figure is unchanged.
 
 6 UI/UX Design
 6.1 Application / Experience Flow
@@ -401,10 +403,10 @@ OQ-04 - Notification Channel                                In-app notification 
                                                             member who is not in the application, which is the
                                                             case the feature exists for. Email adds a mail-delivery
                                                             dependency and a deliverability risk.
-OQ-05 - File Storage Approach                               Whether to use a third-party object-storage service or
-                                                            store files in the database affects deployment, cost,
-                                                            and access control. The object-storage option is
-                                                            assumed in Section 5.1 but is not confirmed.
+OQ-05 - File Storage Approach                               Decided (2026-11, confirmed 2026-12): files are stored
+                                                            in MongoDB using GridFS, with no third-party object
+                                                            storage. Section 5.1 reflects this. Course documents
+                                                            are PDF or plain text, at most 20 MB each.
 Assumption - Syllabi State Objectives Explicitly            This document assumes course syllabi contain an
                                                             identifiable objectives or outcomes section. A syllabus
                                                             that does not would weaken extraction quality and

@@ -135,7 +135,7 @@ US-02, US-09, US-10; RC-02, RC-04, RC-08, RC-12; DD-02; OQ-01 (extraction method
 
 - Lead-only upload of the assignment prompt and course syllabus, plus an optional professor-notes text box, with the third-party AI disclosure (covering documents and notes) shown directly above the extract button before upload (RC-08).
 
-- File storage for uploaded documents, with only metadata and references kept in MongoDB (pending OQ-05).
+- File storage for uploaded documents in MongoDB GridFS (PDF or plain text, at most 20 MB), with metadata and references in their own records (OQ-05, decided).
 
 - Server-side objective extraction from the document text and any professor notes, writing candidate objectives marked as unreviewed; the AI service key never reaches the client.
 
@@ -408,7 +408,7 @@ TMP identifiers are replaced with GitHub Issue numbers once the Issues are creat
 
 - **OQ-04 Notification channel (blocks completing TMP-20):** in-app only vs. email. Email adds a mail-delivery dependency.
 
-- **OQ-05 File storage (blocks TMP-09 and TMP-19):** object storage vs. database storage; object storage is assumed but not confirmed.
+- **OQ-05 File storage:** decided. Files are stored in MongoDB using GridFS, with no third-party object storage (ARCHITECTURE.md Section 8).
 
 ### Risks
 
