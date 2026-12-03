@@ -1,6 +1,7 @@
 const express = require('express');
 const { authRouter } = require('./auth');
 const { projectsRouter } = require('./projects');
+const { milestonesRouter } = require('./milestones');
 
 function createApp({ jwtSecret } = {}) {
   const app = express();
@@ -8,6 +9,7 @@ function createApp({ jwtSecret } = {}) {
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRouter(jwtSecret));
+  app.use('/api/projects/:projectId/milestones', milestonesRouter(jwtSecret));
   app.use('/api/projects', projectsRouter(jwtSecret));
 
   app.use((req, res) => res.status(404).json({ error: 'Not found.' }));
