@@ -2,7 +2,7 @@ const { PDFParse } = require('pdf-parse');
 
 // OQ-01: learning objectives are extracted by the Gemini API, called from the server only (RC-12). The model
 // is fixed here by human decision (Issue #18). The REST API is called with Node's fetch; there is no SDK.
-const MODEL = 'gemini-2.5-flash';
+const MODEL = 'gemini-3.5-flash-lite';
 const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 const MAX_CHARS = 200000; // per document, to bound request size and cost
 const MAX_OBJECTIVES = 30;
