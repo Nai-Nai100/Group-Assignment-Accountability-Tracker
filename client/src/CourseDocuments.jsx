@@ -31,6 +31,7 @@ export default function CourseDocuments({ token, project, onSignOut }) {
   const [drafts, setDrafts] = useState([]);
   const headingRef = useRef(null);
   const draftsRef = useRef(null);
+  const extractRef = useRef(null);
   const base = `/api/projects/${project.id}/documents`;
   const objectivesUrl = `/api/projects/${project.id}/objectives`;
   const isLead = project.role === 'lead';
@@ -48,7 +49,8 @@ export default function CourseDocuments({ token, project, onSignOut }) {
         if (!res.ok) throw new Error('Could not load the course documents.');
         return res.json();
       });
-    Promise.all([get(base), get(objectivesUrl)])
+    // A failed objectives load only hides earlier drafts; the upload screen still works.
+    Promise.all([get(base), get(objectivesUrl).catch(() => ({ objectives: [] }))])
       .then(([data, objs]) => {
         if (!data || !objs) return onSignOut();
         setDocs(data.documents);
@@ -120,6 +122,7 @@ export default function CourseDocuments({ token, project, onSignOut }) {
     setBusy('extract');
     try {
       if (note.trim() !== savedNote) {
+        announce('Saving your notes first…');
         const saved = await send('notes', JSON.stringify({ text: note }), { 'Content-Type': 'application/json' });
         if (!saved) return;
         setSavedNote(saved.profNote);
@@ -130,8 +133,11 @@ export default function CourseDocuments({ token, project, onSignOut }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not extract learning objectives.');
       setDrafts(data.objectives);
-      announce(`${data.objectives.length} draft learning objectives extracted. Review them before they are used.`);
-      setTimeout(() => draftsRef.current?.focus());
+      const n = data.objectives.length;
+      announce(`${n} draft learning objective${n === 1 ? '' : 's'} extracted. Review them before they are used.`);
+      // Only take focus if the user is still on the button: the wait can be long and they may have moved on.
+      const stayed = [extractRef.current, document.body, null].includes(document.activeElement);
+      if (stayed) setTimeout(() => draftsRef.current?.focus());
     } catch (err) {
       announce(`Not extracted: ${err.message}`);
     } finally {
@@ -242,6 +248,7 @@ export default function CourseDocuments({ token, project, onSignOut }) {
             {/* aria-disabled, not disabled: it stays focusable so its disclosure and hint are announced; extract()
                 ignores the press and says why while it is unavailable. */}
             <button
+              ref={extractRef}
               type="button"
               aria-disabled={uploaded < 2 || Boolean(busy) || undefined}
               aria-describedby="ai-disclosure extract-hint"
@@ -264,11 +271,13 @@ export default function CourseDocuments({ token, project, onSignOut }) {
 
           {drafts.length > 0 && (
             <section className="card section drafts" aria-labelledby="drafts-heading">
-              <h2 id="drafts-heading" ref={draftsRef} tabIndex={-1}>
-                Draft learning objectives
+              {/* When focus lands here after extraction, the count and the draft notice are read with it, since a
+                  status message can be cut off by the focus move (WCAG 4.1.3). */}
+              <h2 id="drafts-heading" ref={draftsRef} tabIndex={-1} aria-describedby="draft-tag">
+                Draft learning objectives ({drafts.length})
               </h2>
               {/* RC-04: an unreviewed extraction is visibly distinct (symbol + text) and never used for allocation. */}
-              <p className="draft-tag">
+              <p className="draft-tag" id="draft-tag">
                 <span aria-hidden="true">◌ </span>Draft · not reviewed. Nothing here is used to allocate tasks until you
                 review and accept it.
               </p>

@@ -51,8 +51,13 @@ function objectivesRouter({ jwtSecret, geminiApiKey }) {
       if (!texts.length) {
         return res.status(422).json({ error: 'No learning objectives were found in the documents. Your earlier draft is unchanged.' });
       }
-      await Objective.deleteMany({ projectId: req.projectId, status: 'draft' });
+      // Insert the new drafts first, then remove the older ones, so a failed insert never loses the old draft.
       const created = await Objective.insertMany(texts.map((text) => ({ projectId: req.projectId, text })));
+      await Objective.deleteMany({
+        projectId: req.projectId,
+        status: 'draft',
+        _id: { $nin: created.map((o) => o._id) },
+      });
       res.status(201).json({ objectives: created.map((o) => o.toView()) });
     } catch (err) {
       if (err instanceof ExtractionError) return res.status(err.status).json({ error: err.message });
