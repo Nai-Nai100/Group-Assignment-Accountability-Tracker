@@ -6,6 +6,12 @@ const projectSchema = new mongoose.Schema({
   course: { type: String, trim: true, maxlength: 100 }, // optional, frame A3
   joinCode: { type: String, unique: true, sparse: true }, // 6 random digits, unique per project (DD-08)
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  // Optional notes from the professor (frame A6b). Extraction input only; same privacy as course documents (RC-08).
+  profNote: {
+    text: { type: String, trim: true, maxlength: 2000 },
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    updatedAt: Date,
+  },
 });
 
 // 6 random digits (frames A4, B3). Not derivable from other codes; TMP-06 must also limit wrong guesses (#13).
