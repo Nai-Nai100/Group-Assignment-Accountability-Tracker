@@ -58,6 +58,14 @@ function cleanList(list) {
   return out.slice(0, MAX_OBJECTIVES);
 }
 
+// Logs why a Gemini call failed to the server terminal, so the cause isn't lost. Never logs the API key
+// (removed even if Google echoes it) or any document text; the browser still gets the generic message.
+function logFailure(apiKey, what) {
+  let line = `[extraction] Gemini ${what}`.replace(/\s+/g, ' ').slice(0, 600);
+  if (apiKey) line = line.split(apiKey).join('[key removed]');
+  console.error(line.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[key removed]'));
+}
+
 // Sends the two documents' text and the professor's notes (possibly empty) to Gemini and returns candidate
 // objective texts. Nothing else about the project, team or users is sent (POLICY 5, RC-08).
 async function extractObjectives({ apiKey, assignment, syllabus, notes }) {
@@ -82,10 +90,24 @@ async function extractObjectives({ apiKey, assignment, syllabus, notes }) {
       }),
       signal: AbortSignal.timeout(90000),
     });
-  } catch {
+  } catch (err) {
+    const cause = err?.cause ? ` (${err.cause.code || err.cause.message || err.cause})` : '';
+    logFailure(apiKey, `request failed before a reply: ${err?.name || 'Error'}: ${err?.message || err}${cause}`);
     throw new ExtractionError(502, 'The AI service could not be reached. Try again in a moment.');
   }
-  if (!res.ok) throw new ExtractionError(502, 'The AI service could not extract learning objectives. Try again in a moment.');
+  if (!res.ok) {
+    // Google's error body is { error: { code, status, message } }; fall back to the raw text if it isn't.
+    const body = await res.text().catch(() => '');
+    let detail = body;
+    try {
+      const { error } = JSON.parse(body);
+      if (error) detail = `${error.status || ''}: ${error.message || ''}`;
+    } catch {
+      // not JSON: keep the raw text
+    }
+    logFailure(apiKey, `returned HTTP ${res.status} ${detail}`);
+    throw new ExtractionError(502, 'The AI service could not extract learning objectives. Try again in a moment.');
+  }
   const data = await res.json().catch(() => null);
   const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
   let list;
@@ -94,7 +116,13 @@ async function extractObjectives({ apiKey, assignment, syllabus, notes }) {
   } catch {
     list = null;
   }
-  if (!list) throw new ExtractionError(502, 'The AI service gave an answer that could not be read. Try again.');
+  if (!list) {
+    // Only why Google stopped, never the reply itself (it could echo document text, RC-08).
+    const finish = data?.candidates?.[0]?.finishReason || 'none';
+    const blocked = data?.promptFeedback?.blockReason || 'none';
+    logFailure(apiKey, `reply could not be read as a list (finishReason ${finish}, blockReason ${blocked})`);
+    throw new ExtractionError(502, 'The AI service gave an answer that could not be read. Try again.');
+  }
   return list;
 }
 
