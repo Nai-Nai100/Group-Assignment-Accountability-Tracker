@@ -623,3 +623,110 @@ a.nav-item[aria-current='page'] {
   padding: 0;
   border: 0;
 }
+
+/* Frame D1: skill profile. Strengths are solid chips, skills to practice are dashed; each also has its own
+   symbol (✓ / ↗), so the lists differ by more than colour (RC-09). */
+.skill-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.skill-list h2 {
+  font-family: var(--serif);
+  font-size: 22px;
+}
+
+.skill-list.wantToPractice {
+  border: 2px dashed var(--input-border);
+}
+
+.skill-list .hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.skills,
+.suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 7px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.wantToPractice .skill {
+  border-radius: 999px;
+  border: 1.5px dashed var(--text);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.skill button {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.skill-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.skill-add h3 {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.suggestions button {
+  padding: 5px 10px;
+  font-size: 13.5px;
+}
+
+.skill-form {
+  display: flex;
+  gap: 8px;
+}
+
+.skill-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* #16 accessibility review: a focus ring that contrasts with the chip itself (WCAG 1.4.11, 2.4.7), and a
+   solid outline on strength chips that survives forced-colours mode (dashed stays on practice chips). */
+.skill {
+  border: 1.5px solid var(--text);
+}
+
+.skill button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: 1px;
+}

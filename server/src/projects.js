@@ -3,6 +3,7 @@ const { requireAuth } = require('./auth');
 const { requireMember, requireLead } = require('./access');
 const Project = require('./models/Project');
 const Membership = require('./models/Membership');
+const Profile = require('./models/Profile');
 const { projectForCode, addMember, alreadyOn, joinedProject } = require('./join');
 
 const optionalText = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim().length <= 100);
@@ -113,7 +114,42 @@ function projectsRouter(jwtSecret) {
     }
   });
 
+  // The caller's own skill profile on this project (frame D1, US-02). Empty lists until first saved.
+  router.get('/:projectId/profiles/me', auth, requireMember, async (req, res, next) => {
+    try {
+      const profile = await Profile.findOne({ userId: req.userId, projectId: req.projectId }).lean();
+      res.json({ profile: profileView(profile) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Save a skill profile. Only its owner may, lead or not (RC-03); ':userId' is 'me' or the caller's own id.
+  router.put('/:projectId/profiles/:userId', auth, requireMember, async (req, res, next) => {
+    try {
+      if (req.params.userId !== 'me' && req.params.userId !== String(req.userId)) {
+        return res.status(403).json({ error: 'You can only change your own skill profile.' });
+      }
+      const lists = Profile.clean(req.body);
+      if (!lists) {
+        return res.status(400).json({
+          error: `Each list holds up to ${Profile.MAX_SKILLS} skills of up to ${Profile.MAX_LENGTH} characters, and a skill can sit in only one list.`,
+        });
+      }
+      const profile = await Profile.findOneAndUpdate(
+        { userId: req.userId, projectId: req.projectId },
+        { $set: lists },
+        { upsert: true, new: true, runValidators: true },
+      ).lean();
+      res.json({ profile: profileView(profile) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 }
+
+const profileView = (p) => ({ strengths: p ? p.strengths : [], wantToPractice: p ? p.wantToPractice : [] });
 
 module.exports = { projectsRouter };

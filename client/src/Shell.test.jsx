@@ -14,7 +14,7 @@ const project = (id, name, role) => ({
   project: { id, name, role, lead: { name: 'Priya Shah' }, members: [{ id: 'u1', name: 'Priya Shah', role: 'lead' }] },
 });
 
-const MAIN_SOON = ['My Tasks', 'Skill Profile', 'Team Progress', 'Discussion Board', 'Shared Files'];
+const MAIN_SOON = ['My Tasks', 'Team Progress', 'Discussion Board', 'Shared Files'];
 const SETUP_SOON = ['Upload Course Documents', 'Learning Objectives', 'Milestones', 'Proposed Allocation'];
 
 function stubApi() {

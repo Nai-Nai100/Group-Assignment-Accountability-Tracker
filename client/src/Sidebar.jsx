@@ -4,7 +4,7 @@
 const MAIN = [
   { label: 'Dashboard', screen: '' },
   { label: 'My Tasks' },
-  { label: 'Skill Profile' },
+  { label: 'Skill Profile', screen: 'profile' },
   { label: 'Team Progress' },
   { label: 'Discussion Board' },
   { label: 'Shared Files' },
