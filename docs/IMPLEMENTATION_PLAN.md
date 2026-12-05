@@ -207,7 +207,7 @@ US-03, US-11, US-12; RC-02, RC-05, RC-06; DD-01, DD-03; OQ-02 (weighting rule), 
 
 ### Dependencies & Sequence Notes
 
-Requires Phase 2's accepted objective list and skill profiles. OQ-02 (the concrete weighting formula) is the most important unresolved item and blocks the allocation engine; OQ-03 (tie-breaking for contested objectives) must be decided at the same time. Milestones can be built in parallel with Phase 2. The allocation review UI can be built against a stubbed proposal while the engine waits on OQ-02.
+Requires Phase 2's accepted objective list and skill profiles. OQ-02 (the concrete weighting formula) and OQ-03 (tie-breaking for contested objectives) were decided by the human owner in 2026-12 (Issue #21, ARCHITECTURE.md Section 8). Milestones can be built in parallel with Phase 2. The allocation review UI can be built against a stubbed proposal while the engine waits on OQ-02.
 
 ### Relevant UI/UX Artifacts
 
@@ -380,7 +380,7 @@ Each candidate item becomes one GitHub Issue, drafted by Claude Code from this p
 | TMP-10 | Implement server-side learning objective extraction                        | 2         | US-09; RC-04, RC-12; DD-02; OQ-01 | TMP-09                 | Needs OQ-01 decision. Server-side only.     |
 | TMP-11 | Build learning objective review with draft vs. accepted state              | 2         | US-10; RC-04                      | TMP-10                 | Frame A7 (draft vs accepted).               |
 | TMP-12 | Implement milestone creation and listing                                   | 3         | US-12; RC-02                      | Phase 1                | Frame A8. Can run parallel to Phase 2.      |
-| TMP-13 | Implement allocation engine with per-task reasons                          | 3         | US-11; RC-05; DD-01; OQ-02, OQ-03 | TMP-08, TMP-11, TMP-12 | Blocked on OQ-02/OQ-03 decisions.           |
+| TMP-13 | Implement allocation engine with per-task reasons                          | 3         | US-11; RC-05; DD-01; OQ-02, OQ-03 | TMP-08, TMP-11, TMP-12 | OQ-02/OQ-03 decided (Issue #21).            |
 | TMP-14 | Build allocation review, reassign and accept screen                        | 3         | US-11; RC-06; DD-03               | TMP-13                 | Frames A9, A10, A11, D6. UI can use a stub. |
 | TMP-15 | Build My Tasks view with milestone, due date and reason                    | 3         | US-03; RC-05                      | TMP-14                 | Frames B6, D5.                              |
 | TMP-16 | Implement task status update with evidence attachment                      | 4         | US-04; RC-07                      | TMP-15                 | Frames B7, B8.                              |
@@ -400,11 +400,11 @@ TMP identifiers are replaced with GitHub Issue numbers once the Issues are creat
 
 ### Open decisions that block specific Issues
 
-- **OQ-02 Allocation weighting rule (blocks TMP-13):** the most important unresolved item. A concrete scoring formula must be written down by the human owner before the allocation engine is implemented. An agent must not invent one.
+- **OQ-02 Allocation weighting rule:** decided (2026-12, Issue #21). Learner first, then strength, by keyword match, with tasks shared equally (ARCHITECTURE.md Section 8). An agent must not change it.
 
-- **OQ-03 Contested objectives (blocks TMP-13):** the tie-break when two members both need the same objective (rotate across milestones, split the task, or defer to the lead) must be decided with OQ-02.
+- **OQ-03 Contested objectives:** decided (2026-12, Issue #21). The member with fewer tasks gets it; if still tied, members take turns (ARCHITECTURE.md Section 8).
 
-- **OQ-01 Extraction method (blocks TMP-10):** language-model API vs. rules-based parsing, to be decided after testing against real syllabi including CSCI 5520's. If rules-based is chosen, the RC-08 third-party disclosure changes.
+- **OQ-01 Extraction method:** decided. A language-model API, the Gemini API, called server-side only, so the RC-08 third-party disclosure applies (ARCHITECTURE.md Section 8).
 
 - **OQ-04 Notification channel (blocks completing TMP-20):** in-app only vs. email. Email adds a mail-delivery dependency.
 
