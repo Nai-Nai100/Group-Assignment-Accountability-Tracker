@@ -286,6 +286,11 @@ export default function CourseDocuments({ token, project, onSignOut }) {
                   <li key={o.id}>{o.text}</li>
                 ))}
               </ol>
+              <p>
+                <a className="button" href={`#/projects/${project.id}/objectives`}>
+                  Review and accept the objectives
+                </a>
+              </p>
             </section>
           )}
         </>

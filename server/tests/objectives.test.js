@@ -418,3 +418,138 @@ describe('Objective.forAllocation (RC-04)', () => {
     await expect(Objective.create({ projectId: projA._id, text: 'y', status: 'reviewed' })).rejects.toThrow();
   });
 });
+
+// Issue #19 (TMP-11): the lead reviews the drafts and accepts the list (US-10, RC-04).
+describe('PUT /objectives: review and accept (US-10, RC-04)', () => {
+  const save = (p, u, objectives) => auth(request(app).put(objs(p)), u).send({ objectives });
+  const seed = (p, texts, status = 'draft') =>
+    Objective.create(texts.map((text, i) => ({ projectId: p._id, text, status, createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, i)) })));
+  const allocation = async (p) => (await Objective.forAllocation(p._id)).map((o) => [String(o._id), o.text, o.status]);
+
+  test('lead edits, adds and removes items, then accepts: the list is saved in order, kept ids preserved', async () => {
+    const [a, b, c] = await seed(projA, ['Draft one.', 'Draft two.', 'Draft three.']);
+    const res = await save(projA, priya, [{ id: c.id, text: '  Edited   three. ' }, { text: 'Added by lead.' }, { id: a.id, text: 'Draft one.' }]);
+    expect(res.status).toBe(200);
+    expect(res.body.objectives.map((o) => [o.text, o.status])).toEqual([
+      ['Edited three.', 'accepted'],
+      ['Added by lead.', 'accepted'],
+      ['Draft one.', 'accepted'],
+    ]);
+    expect(res.body.objectives[0].id).toBe(c.id);
+    expect(res.body.objectives[2].id).toBe(a.id);
+    const forAlloc = await allocation(projA);
+    expect(forAlloc.map((o) => o[1])).toEqual(['Edited three.', 'Added by lead.', 'Draft one.']);
+    expect(forAlloc[0][0]).toBe(c.id);
+    expect(forAlloc[2][0]).toBe(a.id);
+    expect(await Objective.findById(b._id)).toBeNull();
+    expect(await Objective.countDocuments({ projectId: projA._id, status: 'draft' })).toBe(0);
+  });
+
+  test('accepting replaces the previously accepted list as well', async () => {
+    await seed(projA, ['Old accepted.'], 'accepted');
+    const [d] = await seed(projA, ['New draft.']);
+    expect((await save(projA, priya, [{ id: d.id, text: 'New draft.' }])).status).toBe(200);
+    expect(await stored(projA)).toEqual([['New draft.', 'accepted']]);
+  });
+
+  test('before acceptance (drafts only), forAllocation returns no objectives', async () => {
+    await seed(projA, ['Draft one.', 'Draft two.']);
+    expect(await Objective.forAllocation(projA._id)).toEqual([]);
+  });
+
+  test('a team member gets 403 and nothing changes', async () => {
+    const [d] = await seed(projA, ['Draft one.']);
+    const res = await save(projA, lena, [{ id: d.id, text: 'Hijacked.' }]);
+    expect(res.status).toBe(403);
+    expect(await stored(projA)).toEqual([['Draft one.', 'draft']]);
+  });
+
+  test('no token returns 401 and nothing changes', async () => {
+    await seed(projA, ['Draft one.']);
+    expect((await save(projA, undefined, [{ text: 'x' }])).status).toBe(401);
+    expect(await stored(projA)).toEqual([['Draft one.', 'draft']]);
+  });
+
+  test("lead of project B saving to A's objectives gets 404; A unchanged", async () => {
+    const [d] = await seed(projA, ['A draft.']);
+    const res = await save(projA, omar, [{ id: d.id, text: 'From B.' }]);
+    expect(res.status).toBe(404);
+    expect(JSON.stringify(res.body)).not.toMatch(/A draft/);
+    expect(await stored(projA)).toEqual([['A draft.', 'draft']]);
+  });
+
+  test("lead of A sending the id of a B objective gets 400; B's objective and A unchanged", async () => {
+    const [a] = await seed(projA, ['A draft.']);
+    const [b] = await seed(projB, ['B draft.']);
+    const res = await save(projA, priya, [{ id: a.id, text: 'A draft.' }, { id: b.id, text: 'Stolen.' }]);
+    expect(res.status).toBe(400);
+    expect(await stored(projB)).toEqual([['B draft.', 'draft']]);
+    expect(await stored(projA)).toEqual([['A draft.', 'draft']]);
+  });
+
+  test.each([
+    ['missing list', undefined],
+    ['empty list', []],
+    ['blank text', [{ text: '   ' }]],
+    ['text over 300 characters', [{ text: 'x'.repeat(301) }]],
+    ['more than 50 items', Array.from({ length: 51 }, (_, i) => ({ text: `Goal ${i}` }))],
+    ['an id that does not exist', [{ id: '000000000000000000000000', text: 'x' }]],
+  ])('400 for %s; nothing changes', async (_, body) => {
+    await seed(projA, ['Draft one.']);
+    expect((await save(projA, priya, body)).status).toBe(400);
+    expect(await stored(projA)).toEqual([['Draft one.', 'draft']]);
+  });
+
+  test('400 for a duplicated id; nothing changes', async () => {
+    const [d] = await seed(projA, ['Draft one.']);
+    expect((await save(projA, priya, [{ id: d.id, text: 'a' }, { id: d.id, text: 'b' }])).status).toBe(400);
+    expect(await stored(projA)).toEqual([['Draft one.', 'draft']]);
+  });
+
+  test('exactly 300 characters (after collapsing whitespace) is accepted', async () => {
+    await seed(projA, ['Draft one.']);
+    const res = await save(projA, priya, [{ text: ` ${'x'.repeat(300)}  ` }]);
+    expect(res.status).toBe(200);
+    expect(res.body.objectives[0].text).toHaveLength(300);
+  });
+
+  test('DD-02: 409 when the project has no objectives yet (the list starts from an extraction); nothing stored', async () => {
+    const res = await save(projA, priya, [{ text: 'Typed from scratch.' }]);
+    expect(res.status).toBe(409);
+    expect(await Objective.countDocuments({ projectId: projA._id })).toBe(0);
+  });
+
+  test('an empty-string id is refused with 400, not treated as a new item', async () => {
+    await seed(projA, ['Draft one.']);
+    expect((await save(projA, priya, [{ id: '', text: 'x' }])).status).toBe(400);
+    expect(await stored(projA)).toEqual([['Draft one.', 'draft']]);
+  });
+
+  // Runs `meanwhile` once, after the server has read the existing ids and before it saves the first item.
+  const during = (meanwhile) => {
+    const real = Objective.findOneAndUpdate.bind(Objective);
+    let done = false;
+    jest.spyOn(Objective, 'findOneAndUpdate').mockImplementation(async (...args) => {
+      if (!done) {
+        done = true;
+        await meanwhile();
+      }
+      return real(...args);
+    });
+  };
+
+  test('an objective removed while the lead reviewed is created again, so the saved list is exactly the lead list', async () => {
+    const [a, b] = await seed(projA, ['Draft one.', 'Draft two.']);
+    during(() => Objective.deleteOne({ _id: b._id }));
+    const res = await save(projA, priya, [{ id: a.id, text: 'Draft one.' }, { id: b.id, text: 'Draft two.' }]);
+    expect(res.status).toBe(200);
+    expect(await stored(projA)).toEqual([['Draft one.', 'accepted'], ['Draft two.', 'accepted']]);
+  });
+
+  test('drafts from an extraction that finished during the save are not deleted', async () => {
+    const [a] = await seed(projA, ['Draft one.']);
+    during(() => Objective.create({ projectId: projA._id, text: 'Late draft.' }));
+    expect((await save(projA, priya, [{ id: a.id, text: 'Draft one.' }])).status).toBe(200);
+    expect((await stored(projA)).sort()).toEqual([['Draft one.', 'accepted'], ['Late draft.', 'draft']]);
+  });
+});

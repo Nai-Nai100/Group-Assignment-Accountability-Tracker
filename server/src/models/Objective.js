@@ -8,7 +8,8 @@ const objectiveSchema = new mongoose.Schema({
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
   text: { type: String, required: true, trim: true, maxlength: 300 },
   status: { type: String, enum: STATUSES, default: 'draft', required: true },
-  createdAt: { type: Date, default: Date.now }, // server time
+  // Server time. Also the list order: accepting a reviewed list (#19) rewrites it to the lead's order.
+  createdAt: { type: Date, default: Date.now },
 });
 
 // The only way allocation (TMP-13) may read objectives: accepted ones of the given project.
