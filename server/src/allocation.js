@@ -22,7 +22,8 @@ function matchSkill(skills, text) {
 }
 
 // objectives: [{ id, text }] in accepted order. members: [{ userId, name, strengths, wantToPractice }] in join
-// order. Returns [{ objective, member, basis, skill }], one per objective; skill is undefined when none matched.
+// order. Returns [{ objective, member, basis, skill, sharesFull }], one per objective. skill is undefined when
+// the chosen member matched nothing; sharesFull is then true if some member did match but their share was full.
 function allocate(objectives, members) {
   const n = members.length;
   if (!n) return [];
@@ -47,20 +48,24 @@ function allocate(objectives, members) {
       const chosen = tied.find((i) => i >= start) ?? tied[0];
       if (counts[chosen] === base) extras -= 1;
       counts[chosen] += 1;
-      return { objective, member: members[chosen], basis: tier.basis, skill: tier.skill(members[chosen]) };
+      const skill = tier.skill(members[chosen]);
+      const matched = (m) => matchSkill(m.wantToPractice, objective.text) || matchSkill(m.strengths, objective.text);
+      return { objective, member: members[chosen], basis: tier.basis, skill, sharesFull: !skill && members.some(matched) };
     }
     throw new Error('allocate: no open member'); // unreachable: shares always add up to t
   });
 }
 
 // The stored, human-readable reason (RC-05): names the objective and the strength/learning basis.
-function reasonText({ objective, member, basis, skill }) {
+function reasonText({ objective, member, basis, skill, sharesFull }) {
   const why =
     basis === 'strength'
       ? `as a strength: ${member.name} lists "${skill}" as a strength`
       : skill
         ? `as a learning opportunity: ${member.name} wants to practice "${skill}"`
-        : `as a learning opportunity: no one on the team listed a matching skill, so it went to a member with the fewest tasks`;
+        : sharesFull
+          ? `as a learning opportunity: the members who listed a matching skill already had their full share of tasks, so it went to a member with the fewest tasks`
+          : `as a learning opportunity: no one on the team listed a matching skill, so it went to a member with the fewest tasks`;
   return `Covers the objective "${objective.text}". Assigned to ${member.name} ${why}.`;
 }
 
