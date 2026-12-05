@@ -18,6 +18,7 @@ export default function LearningObjectives({ token, project, onSignOut }) {
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [invalid, setInvalid] = useState(''); // key of an empty row the lead tried to accept
   const headingRef = useRef(null);
   const newRef = useRef(null);
   const url = `/api/projects/${project.id}/objectives`;
@@ -50,6 +51,7 @@ export default function LearningObjectives({ token, project, onSignOut }) {
 
   function edit(next) {
     setRows(next);
+    setInvalid('');
     setIsDraft(true);
   }
 
@@ -77,11 +79,13 @@ export default function LearningObjectives({ token, project, onSignOut }) {
     const list = rows.map((r) => ({ ...r, text: r.text.trim() }));
     const empty = list.findIndex((r) => !r.text);
     if (empty >= 0) {
+      setInvalid(rows[empty].key);
       document.getElementById(`objective-${rows[empty].key}`).focus();
       return announce(`Objective ${empty + 1} is empty. Type it or delete it.`);
     }
     if (!list.length) return announce('Add at least one learning objective before accepting.');
     setBusy(true);
+    announce('Saving the learning objectives…');
     try {
       const res = await fetch(url, {
         method: 'PUT',
@@ -96,6 +100,7 @@ export default function LearningObjectives({ token, project, onSignOut }) {
       setHasAccepted(true);
       const n = data.objectives.length;
       announce(`${n} learning objective${n === 1 ? '' : 's'} accepted.`);
+      headingRef.current.focus(); // the Accept button is gone; the heading reads the new state with it
     } catch (err) {
       announce(`Not accepted: ${err.message}`);
     } finally {
@@ -113,6 +118,8 @@ export default function LearningObjectives({ token, project, onSignOut }) {
   }
 
   const n = rows ? rows.length : 0;
+  // POLICY "Learning objectives" (DD-02): the list starts from an extraction, never from a blank form.
+  const extracted = isDraft || hasAccepted;
 
   return (
     <main className="page">
@@ -150,51 +157,55 @@ export default function LearningObjectives({ token, project, onSignOut }) {
             <div className="card objectives-state" id="objectives-state">
               <span>
                 No learning objectives yet. <a href={`#/projects/${project.id}/documents`}>Upload the course documents</a>{' '}
-                to extract them, or add them yourself below.
+                to extract them, then review them here.
               </span>
             </div>
           )}
 
-          <section className="card objectives" aria-labelledby="objectives-heading">
-            <h2 id="objectives-heading" className="sr-only">
-              Learning objectives ({n})
-            </h2>
-            {n > 0 && (
-              <ol className="objective-list">
-                {rows.map((r, i) => (
-                  <li key={r.key}>
-                    <label htmlFor={`objective-${r.key}`} className="objective-n">
-                      Objective {i + 1}
-                    </label>
-                    <input
-                      id={`objective-${r.key}`}
-                      value={r.text}
-                      maxLength={MAX_TEXT}
-                      onChange={(e) => edit(rows.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
-                    />
-                    <button type="button" className="secondary" aria-label={`Delete objective ${i + 1}`} onClick={() => remove(i)}>
-                      Delete
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <form className="add-strip" onSubmit={add}>
-              <label>
-                New learning objective
-                <input
-                  ref={newRef}
-                  value={newText}
-                  maxLength={MAX_TEXT}
-                  placeholder="Add a learning objective the extraction missed…"
-                  onChange={(e) => setNewText(e.target.value)}
-                />
-              </label>
-              <button type="submit" className="secondary">
-                <span aria-hidden="true">+ </span>Add objective
-              </button>
-            </form>
-          </section>
+          {extracted && (
+            <section className="card objectives" aria-labelledby="objectives-heading">
+              <h2 id="objectives-heading" className="sr-only">
+                Learning objectives ({n})
+              </h2>
+              {n > 0 && (
+                <ol className="objective-list" role="list">
+                  {rows.map((r, i) => (
+                    <li key={r.key}>
+                      <label htmlFor={`objective-${r.key}`} className="objective-n">
+                        Objective {i + 1}
+                      </label>
+                      <input
+                        id={`objective-${r.key}`}
+                        value={r.text}
+                        maxLength={MAX_TEXT}
+                        aria-invalid={invalid === r.key || undefined}
+                        aria-describedby={invalid === r.key ? 'objectives-status' : undefined}
+                        onChange={(e) => edit(rows.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                      />
+                      <button type="button" className="secondary" aria-label={`Delete objective ${i + 1}`} onClick={() => remove(i)}>
+                        Delete
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <form className="add-strip" onSubmit={add}>
+                <label>
+                  New learning objective
+                  <input
+                    ref={newRef}
+                    value={newText}
+                    maxLength={MAX_TEXT}
+                    placeholder="Add a learning objective the extraction missed…"
+                    onChange={(e) => setNewText(e.target.value)}
+                  />
+                </label>
+                <button type="submit" className="secondary">
+                  <span aria-hidden="true">+ </span>Add objective
+                </button>
+              </form>
+            </section>
+          )}
 
           {isDraft && (
             <div className="actions">
@@ -208,7 +219,7 @@ export default function LearningObjectives({ token, project, onSignOut }) {
           )}
         </>
       )}
-      <p role="status" className="note">
+      <p role="status" className="note" id="objectives-status">
         {status}
       </p>
     </main>
