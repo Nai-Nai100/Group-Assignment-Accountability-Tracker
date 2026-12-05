@@ -883,3 +883,67 @@ textarea {
   gap: 8px;
   overflow-wrap: anywhere;
 }
+
+/* Frame A7: review learning objectives (#19). The state is shown by symbol and text, plus a dashed border
+   for an unreviewed draft, not by colour alone (RC-04, RC-09). The add strip reuses the A8 styles, so its
+   label is --text, the RC-09 contrast fix. */
+.objectives-state {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  gap: 4px;
+  max-width: 70ch;
+}
+
+.objectives-state.draft {
+  border: 2px dashed var(--input-border);
+}
+
+.objectives-state.accepted {
+  border-left: 4px solid var(--text);
+}
+
+.state-tag {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.card.objectives {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.objective-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.objective-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.objective-n {
+  width: 96px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.objective-list input {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.objectives + .actions {
+  margin-top: 20px;
+  align-items: center;
+}

@@ -4,6 +4,7 @@ import Invite from './Invite.jsx';
 import SkillProfile from './SkillProfile.jsx';
 import Milestones from './Milestones.jsx';
 import CourseDocuments from './CourseDocuments.jsx';
+import LearningObjectives from './LearningObjectives.jsx';
 import Shell from './Shell.jsx';
 import Sidebar from './Sidebar.jsx';
 import { ROLE_LABELS } from './Dashboard.jsx';
@@ -64,6 +65,8 @@ export default function ProjectPage({ token, projectId, screen, onSignOut, userN
     content = <Milestones token={token} project={project} onSignOut={onSignOut} />;
   } else if (screen === 'documents') {
     content = <CourseDocuments token={token} project={project} onSignOut={onSignOut} />;
+  } else if (screen === 'objectives') {
+    content = <LearningObjectives token={token} project={project} onSignOut={onSignOut} />;
   } else {
     content = (
       <Message title="Page not found">
