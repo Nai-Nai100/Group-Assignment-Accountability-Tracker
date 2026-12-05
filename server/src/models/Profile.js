@@ -34,11 +34,11 @@ profileSchema.statics.clean = function clean(body) {
 };
 
 // Allocation input (US-02, TMP-13): both lists for every current member of the project, the lead included.
-// A member who hasn't saved a profile yet has two empty lists. No access check here: callers pass only the
+// In join order (Membership _id). A member who hasn't saved a profile yet has two empty lists. No access check here: callers pass only the
 // req.projectId set by requireMember (and requireLead for allocation), never a raw request value (RC-03).
 profileSchema.statics.allocationInputs = async function allocationInputs(projectId) {
   const [members, profiles] = await Promise.all([
-    Membership.find({ projectId }).lean(),
+    Membership.find({ projectId }).sort({ _id: 1 }).lean(),
     this.find({ projectId }).lean(),
   ]);
   return members.map(({ userId, role }) => {

@@ -4,6 +4,7 @@ const { projectsRouter } = require('./projects');
 const { milestonesRouter } = require('./milestones');
 const { documentsRouter } = require('./documents');
 const { objectivesRouter } = require('./objectives');
+const { allocationRouter } = require('./allocationRoutes');
 
 function createApp({ jwtSecret, geminiApiKey } = {}) {
   const app = express();
@@ -14,6 +15,7 @@ function createApp({ jwtSecret, geminiApiKey } = {}) {
   app.use('/api/projects/:projectId/milestones', milestonesRouter(jwtSecret));
   app.use('/api/projects/:projectId/documents', documentsRouter(jwtSecret));
   app.use('/api/projects/:projectId/objectives', objectivesRouter({ jwtSecret, geminiApiKey }));
+  app.use('/api/projects/:projectId/allocation', allocationRouter(jwtSecret));
   app.use('/api/projects', projectsRouter(jwtSecret));
 
   app.use((req, res) => res.status(404).json({ error: 'Not found.' }));
