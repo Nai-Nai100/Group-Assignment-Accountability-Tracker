@@ -15,7 +15,7 @@ const project = (id, name, role) => ({
 });
 
 const MAIN_SOON = ['My Tasks', 'Team Progress', 'Discussion Board', 'Shared Files'];
-const SETUP_SOON = ['Learning Objectives', 'Proposed Allocation'];
+const SETUP_SOON = ['Proposed Allocation'];
 
 function stubApi() {
   const routes = {
@@ -115,6 +115,12 @@ describe('sidebar', () => {
     expect(sidebar().getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
   });
 
+  test('a lead gets a Learning Objectives link to the review screen (#19)', async () => {
+    signedInAt('#/projects/1');
+    await h1('Transit study');
+    expect(sidebar().getByRole('link', { name: 'Learning Objectives' })).toHaveAttribute('href', '#/projects/1/objectives');
+  });
+
   test('unbuilt screens are "Coming soon" text, not links or buttons', async () => {
     signedInAt('#/projects/1');
     await h1('Transit study');
@@ -135,6 +141,7 @@ describe('sidebar', () => {
     for (const label of MAIN_SOON) expect(sidebar().getByText(label)).toBeInTheDocument();
     expect(sidebar().queryByText('Project setup · team lead')).toBeNull();
     expect(sidebar().queryByText('Invite Team Members')).toBeNull();
+    expect(sidebar().queryByText('Learning Objectives')).toBeNull();
     for (const label of SETUP_SOON) expect(sidebar().queryByText(label)).toBeNull();
   });
 
