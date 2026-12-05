@@ -389,17 +389,17 @@ OQ-01 - Objective Extraction Method                       Decided (2026-11, conf
                                                           tests use a synthetic syllabus and a mocked API; the
                                                           human owner checks quality by hand against this
                                                           course's syllabus through the running application.
-OQ-02 - Allocation Weighting Rule                           How strongly the system should favor a learning
-                                                            opportunity over an existing strength is not yet
-                                                            defined as a concrete rule. This needs a stated formula
-                                                            or scoring method, not a description of intent, before
-                                                            implementation begins. It is the most important
-                                                            unresolved item in this document.
-OQ-03 - Contested Objectives                                When two members both need practice on the same
-                                                            objective and only one task covers it, the tie-breaking
-                                                            rule is undefined. Candidate approaches include
-                                                            rotating across milestones, splitting the task, or
-                                                            deferring to the lead.
+OQ-02 - Allocation Weighting Rule                           Decided (2026-12): one task per accepted objective. A
+                                                            profile skill matches an objective by keyword. Learning
+                                                            is favored over strength: a member who wants to practice
+                                                            a matching skill gets the task, else a member with a
+                                                            matching strength, else any member. Tasks are shared
+                                                            equally between all members, remainder spread one each.
+                                                            Proposed tasks go to the earliest milestone; the lead
+                                                            moves them in review. Details: ARCHITECTURE.md Section 8.
+OQ-03 - Contested Objectives                                Decided (2026-12): the member with fewer tasks gets it;
+                                                            if still tied, members take turns as objectives are
+                                                            processed.
 OQ-04 - Notification Channel                                In-app notification alone is simpler; email reaches a
                                                             member who is not in the application, which is the
                                                             case the feature exists for. Email adds a mail-delivery
@@ -428,5 +428,5 @@ Downstream                                                  catch it, every subs
 •   CSCI 5520 Software Design Document Template and Safe Alert completed SDD example (course materials).
 Document Status: Complete for Challenges #1 and #2. Section 6.2 requires the public prototype link to be pasted
 in before the document is exported to PDF. The open questions were left open by design and are not decided by
-the prototype. OQ-01 and OQ-05 have since been decided by the human owner (Section 7.2).
+the prototype. OQ-01, OQ-02, OQ-03 and OQ-05 have since been decided by the human owner (Section 7.2).
 ```

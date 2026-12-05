@@ -76,7 +76,7 @@ A member who opens a lead-only screen sees a short message naming the project's 
 - Every task shows its reason (RC-05). An allocation that cannot be explained to the team is not acceptable.
 - Nothing is assigned until the lead accepts. The lead can reassign any task first (RC-06).
 - The lead's own profile is part of the allocation like everyone else's.
-- The weighting formula (OQ-02) and the tie-break for contested objectives (OQ-03) are **not decided**. Agents must not invent them.
+- The weighting formula (OQ-02) and the tie-break for contested objectives (OQ-03) were **decided by the human owner** (2026-12, Issue #21). The rule is in ARCHITECTURE.md Section 8. Agents must not change it without a recorded human decision.
 
 **Milestones and progress**
 - A project can have several dated milestones; every task belongs to exactly one.

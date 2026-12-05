@@ -1,13 +1,19 @@
 const mongoose = require('mongoose');
 const Milestone = require('./Milestone');
 
-// Minimal task for #20: it enforces that every task belongs to exactly one milestone of its own project
-// (US-12). milestoneId is a single id, so no milestone or a list of two both fail validation.
-// Every task stores a reason (RC-05, ARCHITECTURE rule 8). Assignee, objectives, basis and status are added
-// by the allocation Issue (TMP-13, #21).
+const BASES = ['strength', 'learning'];
+const STATUSES = ['proposed', 'active'];
+
+// A task belongs to exactly one milestone of its own project (US-12); milestoneId is a single id, so no
+// milestone or a list of two both fail validation. Every task stores a reason (RC-05, ARCHITECTURE rule 8).
+// Allocation (#21) creates tasks as `proposed`; nothing is `active` until the lead accepts (RC-06, TMP-14).
 const taskSchema = new mongoose.Schema({
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
   milestoneId: { type: mongoose.Schema.Types.ObjectId, ref: 'Milestone', required: true },
+  assigneeId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  objectiveIds: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Objective' }], default: [] },
+  basis: { type: String, enum: BASES },
+  status: { type: String, enum: STATUSES, default: 'proposed', required: true },
   reason: { type: String, required: true, trim: true },
 });
 
@@ -18,4 +24,11 @@ taskSchema.pre('validate', async function sameProjectMilestone() {
   }
 });
 
+taskSchema.methods.toView = function toView() {
+  const { _id, milestoneId, assigneeId, objectiveIds, basis, status, reason } = this;
+  return { id: _id, milestoneId, assigneeId, objectiveIds, basis, status, reason };
+};
+
 module.exports = mongoose.model('Task', taskSchema);
+module.exports.BASES = BASES;
+module.exports.STATUSES = STATUSES;
