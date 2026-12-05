@@ -41,8 +41,8 @@ These need a human decision before the listed work can finish. Issues carrying t
 
 | Decision | Blocks | Status |
 |---|---|---|
-| OQ-02 Allocation weighting formula | Phase 3 allocation engine | Open — highest priority |
-| OQ-03 Tie-break for contested objectives | Phase 3 allocation engine | Open |
+| OQ-02 Allocation weighting formula | Phase 3 allocation engine | Decided 2026-12 (Issue #21, ARCHITECTURE.md Section 8) |
+| OQ-03 Tie-break for contested objectives | Phase 3 allocation engine | Decided 2026-12 (Issue #21, ARCHITECTURE.md Section 8) |
 | OQ-01 Objective extraction method | Phase 2 extraction | Open |
 | OQ-05 File storage approach | Phase 2 upload, Phase 4 file space | Open |
 | OQ-04 Notification channel | Phase 4 notifications | Open |
