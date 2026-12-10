@@ -57,16 +57,29 @@ function allocate(objectives, members) {
 }
 
 // The stored, human-readable reason (RC-05): names the objective and the strength/learning basis.
-function reasonText({ objective, member, basis, skill, sharesFull }) {
+// `reassigned` marks the lead's choice (TMP-14), which may match none of the member's listed skills.
+function reasonText({ objective, member, basis, skill, sharesFull, reassigned }) {
   const why =
     basis === 'strength'
       ? `as a strength: ${member.name} lists "${skill}" as a strength`
       : skill
         ? `as a learning opportunity: ${member.name} wants to practice "${skill}"`
-        : sharesFull
-          ? `as a learning opportunity: the members who listed a matching skill already had their full share of tasks, so it went to a member with the fewest tasks`
-          : `as a learning opportunity: no one on the team listed a matching skill, so it went to a member with the fewest tasks`;
-  return `Covers the objective "${objective.text}". Assigned to ${member.name} ${why}.`;
+        : reassigned
+          ? `as a learning opportunity: ${member.name} has not listed a matching skill`
+          : sharesFull
+            ? `as a learning opportunity: the members who listed a matching skill already had their full share of tasks, so it went to a member with the fewest tasks`
+            : `as a learning opportunity: no one on the team listed a matching skill, so it went to a member with the fewest tasks`;
+  const who = reassigned ? `Reassigned by the team lead to ${member.name}` : `Assigned to ${member.name}`;
+  return `Covers the objective "${objective.text}". ${who} ${why}.`;
 }
 
-module.exports = { allocate, matchSkill, reasonText };
+// Basis and reason when the lead hands a task to `member` (TMP-14): the same preference order as allocate().
+function reassignment(objective, member) {
+  const practice = matchSkill(member.wantToPractice, objective.text);
+  const strength = !practice && matchSkill(member.strengths, objective.text);
+  const basis = strength ? 'strength' : 'learning';
+  const skill = practice || strength || undefined;
+  return { basis, reason: reasonText({ objective, member, basis, skill, reassigned: true }) };
+}
+
+module.exports = { allocate, matchSkill, reasonText, reassignment };
