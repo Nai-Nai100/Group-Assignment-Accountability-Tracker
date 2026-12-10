@@ -53,7 +53,7 @@ function stubApi(task, { postError } = {}) {
 
 const renderPage = (onSignOut = () => {}) => render(<TaskDetail token="tok123" project={PROJECT} taskId="t1" onSignOut={onSignOut} />);
 const loaded = () => screen.findByRole('heading', { level: 1, name: 'Design a relational schema' });
-const linkInput = () => screen.getByRole('textbox', { name: 'Link' });
+const linkInput = () => screen.getByRole('textbox', { name: 'Link URL' });
 const posts = (fetchMock) => fetchMock.mock.calls.filter(([, o]) => o?.method === 'POST');
 const statusButton = (name) => within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name });
 const fileOf = (name, size) => {
@@ -110,9 +110,21 @@ describe('Task detail (B7)', () => {
     expect(screen.getByText("Only Lena can update this task's status and evidence.")).toBeVisible();
     expect(screen.queryByRole('group', { name: 'Status' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Attach evidence' })).toBeNull();
-    expect(screen.queryByRole('textbox', { name: 'Link' })).toBeNull();
-    const link = within(screen.getByRole('region', { name: 'Evidence' })).getByRole('link', { name: LINK });
+    expect(screen.queryByRole('textbox', { name: 'Link URL' })).toBeNull();
+    const link = within(screen.getByRole('region', { name: 'Evidence' })).getByRole('link', { name: `${LINK} (opens in a new tab)` });
     expect(link).toHaveAttribute('href', LINK);
+  });
+
+  test('an edited note shows "note edited <time>" in the meta line; an unedited one does not', async () => {
+    const at = '2026-12-10T10:00:00.000Z';
+    const ev = (id, url, editedAt) => ({ id, author: LENA, mine: false, progress: null, evidence: { kind: 'link', url }, note: 'n', createdAt: at, editedAt });
+    stubApi(baseTask({ canEdit: false, updates: [ev('e1', LINK, '2026-12-11T09:30:00.000Z'), ev('e2', 'https://b.example.com/', null)] }));
+    renderPage();
+    await loaded();
+    const [edited, plain] = within(screen.getByRole('region', { name: 'Evidence' })).getAllByRole('listitem');
+    const editedText = new Date('2026-12-11T09:30:00.000Z').toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    expect(edited).toHaveTextContent(`Lena · ${new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} · note edited ${editedText}`);
+    expect(plain).not.toHaveTextContent('note edited');
   });
 
   test('a 404 shows "Task unavailable" with an alert; a 401 signs out', async () => {
@@ -151,7 +163,7 @@ describe('Attach evidence (B8)', () => {
     fireEvent.change(linkInput(), { target: { value: LINK } });
     fireEvent.change(screen.getByLabelText('Short note (optional)'), { target: { value: 'First draft' } });
     fireEvent.click(screen.getByRole('button', { name: 'Attach evidence' }));
-    const link = await within(screen.getByRole('region', { name: 'Evidence' })).findByRole('link', { name: LINK });
+    const link = await within(screen.getByRole('region', { name: 'Evidence' })).findByRole('link', { name: `${LINK} (opens in a new tab)` });
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.getByText('First draft')).toBeVisible();
@@ -191,7 +203,7 @@ describe('Attach evidence (B8)', () => {
     fireEvent.change(screen.getByLabelText('File, up to 20 MB'), { target: { files: [file] } });
     fireEvent.change(screen.getByLabelText('Short note (optional)'), { target: { value: 'See §2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Attach evidence' }));
-    const btn = await screen.findByRole('button', { name: 'schema é.txt' });
+    const btn = await screen.findByRole('button', { name: 'schema é.txt (download)' });
     const [[, opts]] = posts(fetchMock);
     expect(opts.body).toBe(file);
     expect(opts.headers).toMatchObject({
@@ -225,9 +237,51 @@ describe('Attach evidence (B8)', () => {
       fireEvent.click(screen.getByRole('radio', { name: 'File' }));
       if (value) fireEvent.change(screen.getByLabelText('File, up to 20 MB'), { target: { files: [value] } });
     }
-    fireEvent.submit(screen.getByRole('button', { name: 'Attach evidence' }).closest('form'));
+    fireEvent.click(screen.getByRole('button', { name: 'Attach evidence' })); // the form is noValidate
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    const input = kind === 'link' ? linkInput() : screen.getByLabelText('File, up to 20 MB');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAttribute('aria-describedby', 'evidence-error');
     expect(posts(fetchMock)).toHaveLength(0);
+  });
+
+  test('the form is noValidate and its radios are grouped under "Evidence type"', async () => {
+    stubApi(baseTask());
+    renderPage();
+    await loaded();
+    const form = screen.getByRole('button', { name: 'Attach evidence' }).closest('form');
+    expect(form).toHaveAttribute('novalidate');
+    expect(within(screen.getByRole('group', { name: 'Evidence type' })).getAllByRole('radio')).toHaveLength(2);
+    expect(linkInput()).not.toHaveAttribute('aria-invalid');
+  });
+
+  test('submitting the same empty link twice still leaves the alert with the message', async () => {
+    stubApi(baseTask());
+    renderPage();
+    await loaded();
+    const submit = screen.getByRole('button', { name: 'Attach evidence' });
+    fireEvent.click(submit);
+    const first = await screen.findByRole('alert');
+    expect(first).toHaveTextContent(/^Enter a link to attach\.\s*$/);
+    fireEvent.click(submit);
+    // The text changes (a trailing space is added) so it is announced again; \s accepts a space or U+00A0.
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/^Enter a link to attach\.\s$/));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Enter a link to attach\./);
+    expect(linkInput()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('the error stays until a successful attach clears it', async () => {
+    stubApi(baseTask());
+    renderPage();
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Attach evidence' }));
+    await screen.findByRole('alert');
+    fireEvent.change(linkInput(), { target: { value: LINK } });
+    expect(screen.getByRole('alert')).toHaveTextContent(/Enter a link to attach/);
+    fireEvent.click(screen.getByRole('button', { name: 'Attach evidence' }));
+    await within(screen.getByRole('region', { name: 'Evidence' })).findByRole('link', { name: `${LINK} (opens in a new tab)` });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(linkInput()).not.toHaveAttribute('aria-invalid');
   });
 
   test('a server error is shown in the alert', async () => {

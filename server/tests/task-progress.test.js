@@ -198,19 +198,43 @@ describe('evidence (POST /:taskId/evidence)', () => {
   });
 });
 
-// Testing item 3, AC 2 (RC-07)
-describe('edit and delete evidence: author only', () => {
+// Testing item 3, AC 2 (RC-07); owner decisions on Issue #24: evidence is never deleted, note edits are marked.
+describe('edit and delete evidence', () => {
   let linkId;
   beforeEach(async () => {
     linkId = (await addLink(lena, { link: LINK, note: 'Original' })).body.update.id;
   });
 
-  test('the author edits the note and deletes the record', async () => {
+  test('the author edits the note; editedAt is server time and teammates see it', async () => {
+    expect((await getTask(omar)).body.task.updates[0].editedAt).toBeNull();
+    const before = Date.now();
     const res = await editNote(lena, linkId, 'Updated');
     expect(res.status).toBe(200);
-    expect((await ProgressUpdate.findById(linkId)).note).toBe('Updated');
-    expect((await remove(lena, linkId)).status).toBe(200);
-    expect(await ProgressUpdate.findById(linkId)).toBeNull();
+    expect(res.body.note).toBe('Updated');
+    const ms = new Date(res.body.editedAt).getTime();
+    expect(ms).toBeGreaterThanOrEqual(before);
+    expect(ms).toBeLessThanOrEqual(Date.now());
+    const [u] = (await getTask(omar)).body.task.updates;
+    expect(u).toMatchObject({ note: 'Updated', editedAt: res.body.editedAt });
+  });
+
+  test('a client-sent editedAt (or createdAt) on a note edit is ignored', async () => {
+    const fake = '2000-01-01T00:00:00.000Z';
+    const original = (await ProgressUpdate.findById(linkId)).createdAt.toISOString();
+    const res = await auth(request(app).patch(`${base()}/evidence/${linkId}`), lena).send({ note: 'Updated', editedAt: fake, createdAt: fake });
+    expect(res.status).toBe(200);
+    expect(res.body.editedAt).not.toBe(fake);
+    const record = await ProgressUpdate.findById(linkId);
+    expect(record.editedAt.toISOString()).not.toBe(fake);
+    expect(Date.now() - record.editedAt.getTime()).toBeLessThan(60000);
+    expect(record.createdAt.toISOString()).toBe(original);
+  });
+
+  test('the author cannot delete their own evidence: 403 and the record stays', async () => {
+    const res = await remove(lena, linkId);
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe("Evidence can't be deleted once it is submitted.");
+    expect(await ProgressUpdate.findById(linkId)).not.toBeNull();
   });
 
   test.each([['a teammate', () => omar], ['the lead', () => priya]])('%s editing or deleting gets 403', async (_, who) => {
@@ -218,6 +242,7 @@ describe('edit and delete evidence: author only', () => {
     expect((await remove(who(), linkId)).status).toBe(403);
     const record = await ProgressUpdate.findById(linkId);
     expect(record.note).toBe('Original');
+    expect(record.editedAt).toBeUndefined();
   });
 
   test('a note over 280 characters gets 400', async () => {
@@ -226,20 +251,21 @@ describe('edit and delete evidence: author only', () => {
 
   test('a missing record, an invalid id, or a status-only record gets 404', async () => {
     expect((await editNote(lena, new mongoose.Types.ObjectId().toString(), 'x')).status).toBe(404);
+    expect((await remove(lena, new mongoose.Types.ObjectId().toString())).status).toBe(404);
     expect((await remove(lena, 'not-an-id')).status).toBe(404);
     const statusId = (await setStatus(lena, { progress: 'in_progress' })).body.update.id;
     expect((await editNote(lena, statusId, 'x')).status).toBe(404);
     expect((await remove(lena, statusId)).status).toBe(404);
   });
 
-  test('deleting a file also removes its GridFS bytes; the download then gets 404', async () => {
+  test('a file cannot be deleted by anyone: the GridFS bytes stay and the download still works', async () => {
     const fileId = (await addFile(lena, BYTES)).body.update.id;
+    for (const u of [lena, omar, priya]) expect((await remove(u, fileId)).status).toBe(403);
     expect(await gridCount()).toBe(1);
-    expect((await remove(omar, fileId)).status).toBe(403);
-    expect(await gridCount()).toBe(1);
-    expect((await remove(lena, fileId)).status).toBe(200);
-    expect(await gridCount()).toBe(0);
-    expect((await download(lena, fileId)).status).toBe(404);
+    expect(await ProgressUpdate.findById(fileId)).not.toBeNull();
+    const dl = await download(omar, fileId);
+    expect(dl.status).toBe(200);
+    expect(Buffer.compare(dl.body, BYTES)).toBe(0);
   });
 });
 
