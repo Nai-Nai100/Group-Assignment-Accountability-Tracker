@@ -819,6 +819,22 @@ a.nav-item[aria-current='page'] {
   overflow-wrap: anywhere;
 }
 
+/* Issue #69: the X sits next to the uploaded file's name. 44px target (WCAG 2.5.5 guidance). */
+.doc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.remove-doc {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+
 .file-pick input {
   max-width: 100%;
 }

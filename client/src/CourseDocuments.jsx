@@ -98,6 +98,26 @@ export default function CourseDocuments({ token, project, onSignOut }) {
     }
   }
 
+  // Delete an uploaded document (lead only, Issue #69). Extracted objectives are left as they are.
+  async function remove(slot, doc) {
+    if (busy) return announce(WAIT);
+    setBusy(slot.kind);
+    try {
+      const res = await fetch(`${base}/${slot.kind}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 401) return onSignOut();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not remove the file.');
+      setDocs((list) => list.filter((d) => d.kind !== slot.kind));
+      // The X button is gone, so focus moves to the slot's file picker (WCAG 2.4.3).
+      document.getElementById(`${slot.kind}-file`)?.focus();
+      announce(`${slot.title} removed: ${doc.name}.`);
+    } catch (err) {
+      announce(`${slot.title} not removed: ${err.message}`);
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function saveNote(e) {
     e.preventDefault();
     if (busy) return announce(WAIT);
@@ -183,17 +203,32 @@ export default function CourseDocuments({ token, project, onSignOut }) {
                     <h2 id={`${slot.kind}-heading`}>{slot.title}</h2>
                     <p className="hint">{slot.desc}</p>
                   </div>
-                  <p className="doc-state" id={`${slot.kind}-state`}>
-                    {doc ? (
-                      <>
-                        <span aria-hidden="true">● </span>Uploaded: <strong>{doc.name}</strong> ({sizeText(doc.size)})
-                      </>
-                    ) : (
-                      <>
-                        <span aria-hidden="true">○ </span>No file uploaded · PDF or plain text, up to 20 MB
-                      </>
+                  <div className="doc-row">
+                    <p className="doc-state" id={`${slot.kind}-state`}>
+                      {doc ? (
+                        <>
+                          <span aria-hidden="true">● </span>Uploaded: <strong>{doc.name}</strong> ({sizeText(doc.size)})
+                        </>
+                      ) : (
+                        <>
+                          <span aria-hidden="true">○ </span>No file uploaded · PDF or plain text, up to 20 MB
+                        </>
+                      )}
+                    </p>
+                    {/* Outside doc-state, which describes the file input, so its name isn't read twice. */}
+                    {doc && (
+                      <button
+                        type="button"
+                        className="secondary remove-doc"
+                        aria-label={`Remove the ${slot.title.toLowerCase()}`}
+                        title={`Remove the ${slot.title.toLowerCase()}`}
+                        aria-disabled={Boolean(busy) || undefined}
+                        onClick={() => remove(slot, doc)}
+                      >
+                        <span aria-hidden="true">✕</span>
+                      </button>
                     )}
-                  </p>
+                  </div>
                   <div className="file-pick">
                     <label htmlFor={`${slot.kind}-file`}>{doc ? `Replace the ${slot.title.toLowerCase()}` : `Choose the ${slot.title.toLowerCase()} file`}</label>
                     <input
