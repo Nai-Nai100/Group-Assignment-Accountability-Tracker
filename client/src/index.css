@@ -1024,3 +1024,34 @@ select {
   background: var(--bar);
   overflow-wrap: anywhere;
 }
+
+/* Frames B6, D5: My tasks (#23). One card per task; status is a symbol + text chip (RC-09). */
+.my-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.my-task-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.my-task h2 {
+  margin: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.my-task .task-due {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+}
