@@ -18,12 +18,16 @@ export default function Allocation({ token, project, onSignOut }) {
   const [busy, setBusy] = useState(false);
   const headingRef = useRef(null);
   const url = `/api/projects/${project.id}/allocation`;
-  const auth = { Authorization: `Bearer ${token}` };
 
+  const [choice, setChoice] = useState({}); // task id → member picked in its select, sent only by its button
+
+  // Focus the heading on load and whenever the state changes: Propose and Accept remove the focused button
+  // (WCAG 2.4.3). The heading is described by the state card, so the new state is read out.
   const loaded = Boolean(data || error);
+  const state = data?.status;
   useEffect(() => {
     if (loaded) headingRef.current.focus();
-  }, [loaded]);
+  }, [loaded, state]);
 
   const load = useCallback(
     () =>
@@ -50,7 +54,7 @@ export default function Allocation({ token, project, onSignOut }) {
     try {
       const res = await fetch(`${url}${path}`, {
         method,
-        headers: { ...auth, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: body && JSON.stringify(body),
       });
       if (res.status === 401) return onSignOut();
@@ -73,9 +77,12 @@ export default function Allocation({ token, project, onSignOut }) {
       announce('Allocation proposed. Review each task, then accept.');
     }, 'Could not propose an allocation.');
 
+  // Arrow keys on a closed select fire `change` per option in some browsers, so picking a member only updates
+  // the select; its Reassign button sends the change (WCAG 2.1.1, 3.2.2).
   const reassign = (task, assigneeId) =>
     send('PATCH', `/tasks/${task.id}`, { assigneeId }, ({ task: updated }) => {
       setData((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === updated.id ? { ...t, ...updated } : t)) }));
+      setChoice(({ [task.id]: _, ...rest }) => rest);
       announce(`Reassigned to ${nameOf(assigneeId)}. Not final until you accept.`);
     }, 'Not reassigned.');
 
@@ -150,7 +157,7 @@ export default function Allocation({ token, project, onSignOut }) {
                 <span>Tasks per member:</span>
                 {workload.map((m) => (
                   <span key={m.id} className="chip">
-                    {m.name} · {m.n}
+                    {m.name}: {m.n} task{m.n === 1 ? '' : 's'}
                   </span>
                 ))}
               </p>
@@ -163,7 +170,9 @@ export default function Allocation({ token, project, onSignOut }) {
                     <li key={t.id} className={t.reassigned ? 'reassigned' : undefined}>
                       <div className="allocation-task">
                         <span className="objective-n">Task {i + 1}</span>
-                        <span className="task-objective">{t.objective}</span>
+                        <span className="task-objective" id={`objective-${t.id}`}>
+                          {t.objective}
+                        </span>
                         <span className="task-due">
                           {t.milestone.title} · due {dateText(t.milestone.dueDate)}
                         </span>
@@ -175,16 +184,29 @@ export default function Allocation({ token, project, onSignOut }) {
                           <>
                             <label htmlFor={`assignee-${t.id}`}>Assigned member for task {i + 1}</label>
                             <select
-                            id={`assignee-${t.id}`}
-                            value={t.assigneeId}
-                            onChange={(e) => reassign(t, e.target.value)}
-                          >
-                            {data.members.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name}
-                              </option>
-                            ))}
+                              id={`assignee-${t.id}`}
+                              aria-describedby={`objective-${t.id}`}
+                              value={choice[t.id] ?? t.assigneeId}
+                              onChange={(e) => setChoice((c) => ({ ...c, [t.id]: e.target.value }))}
+                            >
+                              {data.members.map((m) => (
+                                <option key={m.id} value={m.id}>
+                                  {m.name}
+                                </option>
+                              ))}
                             </select>
+                            <button
+                              type="button"
+                              className="secondary"
+                              aria-disabled={busy || undefined}
+                              onClick={() => {
+                                const picked = choice[t.id];
+                                if (!picked || picked === t.assigneeId) return announce(`Choose another member for task ${i + 1} first.`);
+                                reassign(t, picked);
+                              }}
+                            >
+                              Reassign task {i + 1}
+                            </button>
                           </>
                         )}
                         {t.reassigned && (
