@@ -89,6 +89,7 @@ test('after acceptance a member sees each task with objective, milestone, due da
     tasks: [{
       id: t.id,
       status: 'active',
+      progress: 'not_started',
       reason: 'Covers the objective "Design a relational schema". Assigned to Lena.',
       objective: 'Design a relational schema',
       milestone: { title: 'Draft', dueDate: '2027-01-05T00:00:00.000Z' },

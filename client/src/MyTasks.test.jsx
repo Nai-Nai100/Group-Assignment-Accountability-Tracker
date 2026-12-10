@@ -72,6 +72,18 @@ describe('My Tasks (B6, D5)', () => {
     expect(screen.getByText(TASK.reason, { exact: false })).toBeVisible();
   });
 
+  test('#24: each task shows its progress chip and an "Open task" link to the task detail', async () => {
+    stub(200, { accepted: true, tasks: [{ ...TASK, progress: 'complete' }] });
+    renderPage();
+    await loaded();
+    const card = screen.getByRole('listitem');
+    expect(card).toHaveTextContent('● Complete');
+    expect(within(card).getByText('●', { exact: false })).toHaveAttribute('aria-hidden', 'true');
+    const open = within(card).getByRole('link', { name: 'Open task: Design a relational schema' });
+    expect(open).toHaveAttribute('href', '#/projects/1/tasks/t1');
+    expect(open).toHaveTextContent('Open task');
+  });
+
   test('the heading receives focus once loaded', async () => {
     stub(200, { accepted: true, tasks: [TASK] });
     renderPage();
