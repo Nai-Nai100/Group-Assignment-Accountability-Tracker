@@ -3,6 +3,7 @@ const Milestone = require('./Milestone');
 
 const BASES = ['strength', 'learning'];
 const STATUSES = ['proposed', 'active'];
+const PROGRESS = ['not_started', 'in_progress', 'complete'];
 
 // A task belongs to exactly one milestone of its own project (US-12); milestoneId is a single id, so no
 // milestone or a list of two both fail validation. Every task stores a reason (RC-05, ARCHITECTURE rule 8).
@@ -16,6 +17,8 @@ const taskSchema = new mongoose.Schema({
   status: { type: String, enum: STATUSES, default: 'proposed', required: true },
   reason: { type: String, required: true, trim: true },
   reassigned: { type: Boolean, default: false }, // the lead changed the proposed assignee (TMP-14)
+  // The assignee's own progress on an accepted task (US-04, TMP-16). Each change is also a ProgressUpdate.
+  progress: { type: String, enum: PROGRESS, default: 'not_started', required: true },
 });
 
 taskSchema.pre('validate', async function sameProjectMilestone() {
@@ -33,3 +36,4 @@ taskSchema.methods.toView = function toView() {
 module.exports = mongoose.model('Task', taskSchema);
 module.exports.BASES = BASES;
 module.exports.STATUSES = STATUSES;
+module.exports.PROGRESS = PROGRESS;
