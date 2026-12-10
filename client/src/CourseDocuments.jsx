@@ -108,9 +108,10 @@ export default function CourseDocuments({ token, project, onSignOut }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not remove the file.');
       setDocs((list) => list.filter((d) => d.kind !== slot.kind));
-      // The X button is gone, so focus moves to the slot's file picker (WCAG 2.4.3).
-      document.getElementById(`${slot.kind}-file`)?.focus();
       announce(`${slot.title} removed: ${doc.name}.`);
+      // The X button is gone, so focus moves to the slot's file picker (WCAG 2.4.3), after the re-render so its
+      // label and description already say the file is gone.
+      setTimeout(() => document.getElementById(`${slot.kind}-file`)?.focus());
     } catch (err) {
       announce(`${slot.title} not removed: ${err.message}`);
     } finally {
