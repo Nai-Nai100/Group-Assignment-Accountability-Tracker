@@ -65,7 +65,7 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
   }, [load]);
 
   // Alternating a trailing no-break space changes the text, so a repeated message is announced again.
-  const announce = (msg) => setStatus((prev) => (prev === msg ? `${msg} ` : msg));
+  const announce = (msg) => setStatus((prev) => (prev === msg ? `${msg}\u00a0` : msg));
 
   // Sends one request and reloads the task. Returns true on success. Buttons are never disabled, so focus stays.
   async function send(path, init, failMsg) {
@@ -100,7 +100,7 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
 
   // B8: attach a link or a file with a short note, and optionally mark the task complete in the same step.
   // A repeated error gets a trailing no-break space, so the alert is announced again (WCAG 4.1.3).
-  const showError = (msg) => setFormError((prev) => (prev === msg ? `${msg} ` : msg));
+  const showError = (msg) => setFormError((prev) => (prev === msg ? `${msg}\u00a0` : msg));
 
   async function attach(complete) {
     if (busy) return;
