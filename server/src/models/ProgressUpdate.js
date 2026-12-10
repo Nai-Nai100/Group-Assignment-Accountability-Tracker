@@ -7,7 +7,8 @@ const MAX_LINK = 2000;
 
 // One progress record on a task (US-04, RC-07, ARCHITECTURE `progressUpdates`): either a status change or a
 // piece of evidence (a link, or a file whose bytes are in the GridFS `evidence` bucket, OQ-05). The author and
-// createdAt are always set by the server; only the author may change or remove their own evidence.
+// createdAt are always set by the server. Evidence is never deleted; only its author may edit its note, which
+// records editedAt (owner decision, Issue #24).
 const progressUpdateSchema = new mongoose.Schema({
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
   taskId: { type: mongoose.Schema.Types.ObjectId, ref: 'Task', required: true, index: true },
@@ -22,6 +23,7 @@ const progressUpdateSchema = new mongoose.Schema({
   },
   note: { type: String, trim: true, maxlength: MAX_NOTE, default: '' },
   createdAt: { type: Date, required: true }, // server time (RC-07)
+  editedAt: Date, // server time of the author's last note edit; shown to the team
 });
 
 // An http(s) link of at most 2000 characters, or null. Anything else (javascript:, data:, …) is refused.
@@ -42,7 +44,7 @@ progressUpdateSchema.statics.bucket = () =>
 
 // `users` is a list of { _id, name } for the authors.
 progressUpdateSchema.methods.toView = function toView(users, callerId) {
-  const { _id, authorId, progress, evidence, note, createdAt } = this;
+  const { _id, authorId, progress, evidence, note, createdAt, editedAt } = this;
   const author = users.find((u) => u._id.equals(authorId));
   let ev = null;
   if (evidence?.kind === 'link') ev = { kind: 'link', url: evidence.url };
@@ -55,6 +57,7 @@ progressUpdateSchema.methods.toView = function toView(users, callerId) {
     evidence: ev,
     note,
     createdAt,
+    editedAt: editedAt || null,
   };
 };
 

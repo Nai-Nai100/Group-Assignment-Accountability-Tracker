@@ -99,19 +99,21 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
   }
 
   // B8: attach a link or a file with a short note, and optionally mark the task complete in the same step.
+  // A repeated error gets a trailing no-break space, so the alert is announced again (WCAG 4.1.3).
+  const showError = (msg) => setFormError((prev) => (prev === msg ? `${msg} ` : msg));
+
   async function attach(complete) {
     if (busy) return;
-    setFormError('');
     let init;
     if (kind === 'link') {
       const value = link.trim();
-      if (!value) return setFormError('Enter a link to attach.');
-      if (!/^https?:\/\/\S+$/i.test(value)) return setFormError('Enter a full link starting with https://');
+      if (!value) return showError('Enter a link to attach.');
+      if (!/^https?:\/\/\S+$/i.test(value)) return showError('Enter a full link starting with https://');
       init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: value, note }) };
     } else {
-      if (!file) return setFormError('Choose a file to attach.');
-      if (file.size > MAX_BYTES) return setFormError('The file is larger than 20 MB.');
-      if (!file.size) return setFormError('The file is empty.');
+      if (!file) return showError('Choose a file to attach.');
+      if (file.size > MAX_BYTES) return showError('The file is larger than 20 MB.');
+      if (!file.size) return showError('The file is empty.');
       init = {
         method: 'POST',
         headers: {
@@ -125,6 +127,7 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
     setBusy(true);
     try {
       if (!(await send('/evidence', init, 'Could not attach the evidence.'))) return;
+      setFormError('');
       setLink('');
       setFile(null);
       setNote('');
@@ -143,7 +146,7 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
       }
       announce('Evidence attached.');
     } catch (err) {
-      setFormError(`Not attached: ${err.message}`);
+      showError(`Not attached: ${err.message}`);
     } finally {
       setBusy(false);
     }
@@ -160,7 +163,7 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
       a.href = href;
       a.download = e.name;
       a.click();
-      URL.revokeObjectURL(href);
+      setTimeout(() => URL.revokeObjectURL(href), 1000); // some browsers start the download after click returns
     } catch (err) {
       announce(err.message);
     }
@@ -266,15 +269,19 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
                 {e.evidence.kind === 'link' ? (
                   <a href={e.evidence.url} target="_blank" rel="noopener noreferrer">
                     {e.evidence.url}
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 ) : (
                   <button type="button" className="file-link" onClick={() => download({ id: e.id, name: e.evidence.name })}>
                     {e.evidence.name}
+                    <span className="sr-only"> (download)</span>
                   </button>
                 )}
                 {e.note && <p className="evidence-note">{e.note}</p>}
                 <span className="hint">
                   {e.author.name} · {timeText(e.createdAt)}
+                  {/* A changed note is never silent (owner decision, Issue #24). */}
+                  {e.editedAt && ` · note edited ${timeText(e.editedAt)}`}
                 </span>
               </li>
             ))}
@@ -286,13 +293,14 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
         {task.canEdit && (
           <form
             className="evidence-form"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
               attach(false);
             }}
           >
             <fieldset>
-              <legend>Attach evidence</legend>
+              <legend>Evidence type</legend>
               <div className="evidence-kind">
                 {['link', 'file'].map((k) => (
                   <label key={k} className="radio">
@@ -313,12 +321,13 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
             </fieldset>
             {kind === 'link' ? (
               <label htmlFor="evidence-link">
-                Link
+                Link URL
                 <input
                   id="evidence-link"
                   type="url"
                   placeholder="https://…"
                   value={link}
+                  aria-invalid={formError ? true : undefined}
                   aria-describedby={formError ? 'evidence-error' : undefined}
                   onChange={(e) => setLink(e.target.value)}
                 />
@@ -330,6 +339,7 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
                   id="evidence-file"
                   ref={fileRef}
                   type="file"
+                  aria-invalid={formError ? true : undefined}
                   aria-describedby={formError ? 'evidence-error' : undefined}
                   onChange={(e) => setFile(e.target.files[0] || null)}
                 />

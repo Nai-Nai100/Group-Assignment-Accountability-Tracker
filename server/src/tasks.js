@@ -230,7 +230,8 @@ function tasksRouter(jwtSecret) {
     }
   });
 
-  // Edit the note on your own evidence (author only; anyone else, the lead included, gets 403, RC-07).
+  // Edit the note on your own evidence (author only; anyone else, the lead included, gets 403, RC-07). The edit
+  // time is stored and shown to the team, so a changed note is never silent (owner decision, Issue #24).
   router.patch('/:taskId/evidence/:updateId', auth, requireMember, loadTask, loadOwnEvidence, async (req, res, next) => {
     try {
       const note = req.body?.note;
@@ -238,23 +239,19 @@ function tasksRouter(jwtSecret) {
         return res.status(400).json({ error: `The note can be up to ${MAX_NOTE} characters.` });
       }
       req.update.note = note;
+      req.update.editedAt = new Date(); // server time (RC-07)
       await req.update.save();
-      res.json({ note: req.update.note });
+      res.json({ note: req.update.note, editedAt: req.update.editedAt });
     } catch (err) {
       next(err);
     }
   });
 
-  // Remove your own evidence (author only; anyone else, the lead included, gets 403, RC-07).
-  router.delete('/:taskId/evidence/:updateId', auth, requireMember, loadTask, loadOwnEvidence, async (req, res, next) => {
-    try {
-      await ProgressUpdate.deleteOne({ _id: req.update._id, projectId: req.projectId });
-      if (req.update.evidence.fileId) await ProgressUpdate.bucket().delete(req.update.evidence.fileId).catch(() => {});
-      res.json({ deleted: req.update._id });
-    } catch (err) {
-      next(err);
-    }
-  });
+  // Evidence is never deleted, not even by its author: the record must survive disputes (POLICY Section 5,
+  // owner decision, Issue #24). Anyone else's request is refused by loadOwnEvidence; the author's is refused here.
+  router.delete('/:taskId/evidence/:updateId', auth, requireMember, loadTask, loadOwnEvidence, (req, res) =>
+    res.status(403).json({ error: "Evidence can't be deleted once it is submitted." }),
+  );
 
   return router;
 }
