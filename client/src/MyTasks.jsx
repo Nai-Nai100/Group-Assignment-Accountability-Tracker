@@ -34,7 +34,7 @@ export default function MyTasks({ token, project, userName, onSignOut }) {
 
   return (
     <main className="page">
-      <div className="eyebrow">{userName}</div>
+      <div className="eyebrow">{project.name} · {userName}</div>
       <h1 ref={headingRef} tabIndex={-1}>
         My tasks
       </h1>
@@ -57,7 +57,7 @@ export default function MyTasks({ token, project, userName, onSignOut }) {
           {data.tasks.map((t) => (
             <li key={t.id} className="card my-task">
               <div className="my-task-head">
-                <h2>{t.objective}</h2>
+                <h2>{t.objective || 'Task'}</h2>
                 {/* RC-09: status by symbol and text, not colour. Progress updates come with TMP-16. */}
                 <span className="chip">
                   <span aria-hidden="true">○ </span>Not started
