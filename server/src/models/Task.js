@@ -15,6 +15,7 @@ const taskSchema = new mongoose.Schema({
   basis: { type: String, enum: BASES },
   status: { type: String, enum: STATUSES, default: 'proposed', required: true },
   reason: { type: String, required: true, trim: true },
+  reassigned: { type: Boolean, default: false }, // the lead changed the proposed assignee (TMP-14)
 });
 
 taskSchema.pre('validate', async function sameProjectMilestone() {
@@ -25,8 +26,8 @@ taskSchema.pre('validate', async function sameProjectMilestone() {
 });
 
 taskSchema.methods.toView = function toView() {
-  const { _id, milestoneId, assigneeId, objectiveIds, basis, status, reason } = this;
-  return { id: _id, milestoneId, assigneeId, objectiveIds, basis, status, reason };
+  const { _id, milestoneId, assigneeId, objectiveIds, basis, status, reason, reassigned } = this;
+  return { id: _id, milestoneId, assigneeId, objectiveIds, basis, status, reason, reassigned };
 };
 
 module.exports = mongoose.model('Task', taskSchema);
