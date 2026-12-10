@@ -14,7 +14,7 @@ const SETUP = [
   { label: 'Upload Course Documents', screen: 'documents' },
   { label: 'Learning Objectives', screen: 'objectives' },
   { label: 'Milestones', screen: 'milestones' },
-  { label: 'Proposed Allocation' },
+  { label: 'Proposed Allocation', screen: 'allocation' },
 ];
 
 function Items({ items, project, current }) {
