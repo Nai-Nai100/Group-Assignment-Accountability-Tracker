@@ -7,6 +7,7 @@ import CourseDocuments from './CourseDocuments.jsx';
 import LearningObjectives from './LearningObjectives.jsx';
 import Allocation from './Allocation.jsx';
 import MyTasks from './MyTasks.jsx';
+import TaskDetail from './TaskDetail.jsx';
 import Shell from './Shell.jsx';
 import Sidebar from './Sidebar.jsx';
 import { ROLE_LABELS } from './Dashboard.jsx';
@@ -27,7 +28,7 @@ function Message({ title, children }) {
 
 // Loads one project the user belongs to and shows one of its screens (#/projects/:id/<screen>).
 // The server returns only this project's data, and 404 for a project the user isn't in (RC-03).
-export default function ProjectPage({ token, projectId, screen, onSignOut, userName, projectCount }) {
+export default function ProjectPage({ token, projectId, screen, itemId, onSignOut, userName, projectCount }) {
   const [project, setProject] = useState(null);
   const [error, setError] = useState('');
 
@@ -67,6 +68,8 @@ export default function ProjectPage({ token, projectId, screen, onSignOut, userN
     content = <Milestones token={token} project={project} onSignOut={onSignOut} />;
   } else if (screen === 'documents') {
     content = <CourseDocuments token={token} project={project} onSignOut={onSignOut} />;
+  } else if (screen === 'tasks' && itemId) {
+    content = <TaskDetail key={itemId} token={token} project={project} taskId={itemId} onSignOut={onSignOut} />;
   } else if (screen === 'tasks') {
     content = <MyTasks token={token} project={project} userName={userName} onSignOut={onSignOut} />;
   } else if (screen === 'allocation') {

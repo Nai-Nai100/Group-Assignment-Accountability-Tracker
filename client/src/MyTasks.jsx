@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { dateText } from './Allocation.jsx';
+import { ProgressChip } from './TaskDetail.jsx';
 
 // Frames B6 and D5 (US-03, RC-05, RC-06). The signed-in member's own tasks on this project, each with its
 // milestone, due date and allocation reason. The server returns tasks only once the lead has accepted the
@@ -58,10 +59,8 @@ export default function MyTasks({ token, project, userName, onSignOut }) {
             <li key={t.id} className="card my-task">
               <div className="my-task-head">
                 <h2>{t.objective || 'Task'}</h2>
-                {/* RC-09: status by symbol and text, not colour. Progress updates come with TMP-16. */}
-                <span className="chip">
-                  <span aria-hidden="true">○ </span>Not started
-                </span>
+                {/* RC-09: status by symbol and text, not colour. */}
+                <ProgressChip progress={t.progress} />
               </div>
               <p className="task-due">
                 <span>
@@ -73,6 +72,11 @@ export default function MyTasks({ token, project, userName, onSignOut }) {
               </p>
               <p className="reason">
                 <strong>Allocation reason:</strong> {t.reason}
+              </p>
+              <p>
+                <a href={`#/projects/${project.id}/tasks/${t.id}`} aria-label={`Open task: ${t.objective || 'Task'}`}>
+                  Open task
+                </a>
               </p>
             </li>
           ))}

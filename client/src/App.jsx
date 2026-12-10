@@ -40,10 +40,13 @@ function writeToken(token, name = '') {
 // Signed out: #/ sign-in, #/join (D7). Signed in: #/ projects (A2), #/new (A3),
 // #/projects/:id dashboard (A5/B5), #/projects/:id/invite (A4, lead only; members see D6),
 // #/projects/:id/profile (D1), #/projects/:id/milestones (A8; members see the list without the add form),
-// #/projects/:id/documents (A6b, lead only; members see D6), #/projects/:id/objectives (A7, lead only; members see D6).
+// #/projects/:id/documents (A6b, lead only; members see D6), #/projects/:id/objectives (A7, lead only; members see D6),
+// #/projects/:id/tasks (B6/D5), #/projects/:id/tasks/:taskId (B7/B8).
 function readRoute() {
   const parts = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  if (parts[0] === 'projects' && parts[1]) return { name: 'project', projectId: parts[1], screen: parts[2] || '' };
+  if (parts[0] === 'projects' && parts[1]) {
+    return { name: 'project', projectId: parts[1], screen: parts[2] || '', itemId: parts[3] || '' };
+  }
   return { name: parts[0] || '' };
 }
 
