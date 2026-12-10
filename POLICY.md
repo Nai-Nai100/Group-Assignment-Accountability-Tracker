@@ -44,7 +44,7 @@ There are exactly two roles, and they are **per project** (DD-05). There is no i
 | Create a project (becomes its lead) | ✓ | ✓ |
 | Edit own skill profile | ✓ | ✓ |
 | View the join code / invite members | – | ✓ |
-| Upload course documents | – | ✓ |
+| Upload or delete course documents | – | ✓ |
 | Edit, add, remove, accept learning objectives | – | ✓ |
 | Create milestones | – | ✓ |
 | Trigger, reassign and accept allocation | – | ✓ |

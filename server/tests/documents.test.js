@@ -328,3 +328,99 @@ describe('professor notes', () => {
     expect((await list(projA, priya)).body).toEqual({ documents: [], profNote: '' });
   });
 });
+
+describe('delete (Issue #69, RC-02, RC-03)', () => {
+  const Objective = require('../src/models/Objective');
+  const remove = (p, u, kind) => auth(request(app).delete(`${base(p)}/${kind}`), u);
+  const seedBoth = async () => {
+    await upload(projA, priya, 'assignment', PDF, { name: 'prompt.pdf' });
+    await upload(projA, priya, 'syllabus', TEXT, { type: 'text/plain', name: 'syllabus.txt' });
+  };
+  const kinds = async () => (await CourseDocument.find({ projectId: projA._id }).lean()).map((d) => d.kind).sort();
+
+  afterEach(() => Objective.deleteMany({}));
+
+  test('lead deletes a document: 200, metadata and GridFS bytes are gone, download gets 404', async () => {
+    await seedBoth();
+    const { fileId } = await CourseDocument.findOne({ projectId: projA._id, kind: 'assignment' }).lean();
+    const res = await remove(projA, priya, 'assignment');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ deleted: 'assignment' });
+    expect(await kinds()).toEqual(['syllabus']);
+    expect(await mongoose.connection.db.collection('courseDocuments.files').countDocuments({ _id: fileId })).toBe(0);
+    expect(await mongoose.connection.db.collection('courseDocuments.chunks').countDocuments({ files_id: fileId })).toBe(0);
+    expect((await download(projA, priya, 'assignment')).status).toBe(404);
+    expect((await list(projA, priya)).body.documents.map((d) => d.kind)).toEqual(['syllabus']);
+  });
+
+  test('the other document kind is untouched', async () => {
+    await seedBoth();
+    await remove(projA, priya, 'assignment');
+    expect(await gridFiles()).toHaveLength(1);
+    expect(Buffer.compare((await download(projA, lena, 'syllabus')).body, TEXT)).toBe(0);
+  });
+
+  test('extracted objectives are untouched', async () => {
+    await seedBoth();
+    await Objective.create([
+      { projectId: projA._id, text: 'Draft objective.' },
+      { projectId: projA._id, text: 'Accepted objective.', status: 'accepted' },
+    ]);
+    await remove(projA, priya, 'syllabus');
+    const left = await Objective.find({ projectId: projA._id }).sort({ text: 1 }).lean();
+    expect(left.map((o) => [o.text, o.status])).toEqual([
+      ['Accepted objective.', 'accepted'],
+      ['Draft objective.', 'draft'],
+    ]);
+  });
+
+  test('a team member gets 403 and the document stays', async () => {
+    await seedBoth();
+    expect((await remove(projA, lena, 'assignment')).status).toBe(403);
+    expect(await kinds()).toEqual(['assignment', 'syllabus']);
+    expect(await gridFiles()).toHaveLength(2);
+  });
+
+  test('a user from another project (even its lead) gets 404 and the document stays', async () => {
+    await seedBoth();
+    const res = await remove(projA, omar, 'assignment');
+    expect(res.status).toBe(404);
+    expect(JSON.stringify(res.body)).not.toMatch(/prompt/i);
+    expect(await kinds()).toEqual(['assignment', 'syllabus']);
+    expect(await gridFiles()).toHaveLength(2);
+  });
+
+  test("project B's lead deleting through project B's URL cannot reach project A's document", async () => {
+    await seedBoth();
+    expect((await remove(projB, omar, 'assignment')).status).toBe(404);
+    expect(await kinds()).toEqual(['assignment', 'syllabus']);
+    expect(await gridFiles()).toHaveLength(2);
+  });
+
+  test('no token gets 401 and the document stays', async () => {
+    await seedBoth();
+    expect((await remove(projA, null, 'assignment')).status).toBe(401);
+    expect(await kinds()).toEqual(['assignment', 'syllabus']);
+  });
+
+  test('an unknown kind gets 404', async () => {
+    await seedBoth();
+    expect((await remove(projA, priya, 'homework')).status).toBe(404);
+    expect(await kinds()).toEqual(['assignment', 'syllabus']);
+  });
+
+  test('deleting a missing document gets 404', async () => {
+    expect((await remove(projA, priya, 'assignment')).status).toBe(404);
+    await upload(projA, priya, 'assignment', PDF);
+    expect((await remove(projA, priya, 'assignment')).status).toBe(200);
+    expect((await remove(projA, priya, 'assignment')).status).toBe(404);
+  });
+
+  test('an already-missing GridFS file still deletes the metadata', async () => {
+    await upload(projA, priya, 'assignment', PDF);
+    const { fileId } = await CourseDocument.findOne({ kind: 'assignment' }).lean();
+    await CourseDocument.bucket().delete(fileId);
+    expect((await remove(projA, priya, 'assignment')).status).toBe(200);
+    expect(await CourseDocument.countDocuments()).toBe(0);
+  });
+});

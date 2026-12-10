@@ -459,6 +459,76 @@ describe('Extract learning objectives (#18, US-09, RC-04, RC-12)', () => {
   });
 });
 
+describe('Remove an uploaded document (#69)', () => {
+  // stubApi for everything else; DELETE answers with `del()`.
+  function stubDelete(documents, del) {
+    const api = stubApi(documents);
+    const fetchMock = vi.fn((url, opts = {}) => (opts.method === 'DELETE' ? del() : api(url, opts)));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+  const deletes = (fetchMock) => fetchMock.mock.calls.filter(([, o]) => o?.method === 'DELETE');
+  const removeButton = (name) => screen.getByRole('button', { name });
+
+  test('the remove button appears only for uploaded documents, with an accessible name', async () => {
+    stubApi([PROMPT]);
+    renderDocs(LEAD);
+    await loaded();
+    expect(removeButton('Remove the assignment prompt')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove the course syllabus' })).toBeNull();
+    expect(document.getElementById('assignment-state')).not.toContainElement(removeButton('Remove the assignment prompt'));
+  });
+
+  test('a click DELETEs the right URL, resets the slot, moves focus to the file input and announces it', async () => {
+    const fetchMock = stubDelete([PROMPT, SYLLABUS], () => json(200, { deleted: 'syllabus' }));
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.click(removeButton('Remove the course syllabus'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Course syllabus removed: syllabus.txt.'));
+    expect(deletes(fetchMock)).toEqual([[`${URL}/syllabus`, { method: 'DELETE', headers: { Authorization: 'Bearer tok123' } }]]);
+    expect(document.getElementById('syllabus-state')).toHaveTextContent('No file uploaded');
+    expect(screen.queryByText('syllabus.txt')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove the course syllabus' })).toBeNull();
+    const input = screen.getByLabelText('Choose the course syllabus file');
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(input).toHaveAccessibleDescription(/No file uploaded/);
+    expect(screen.getByText('prompt.pdf')).toBeInTheDocument(); // the other slot is untouched
+  });
+
+  test('an error is announced and the file stays', async () => {
+    stubDelete([PROMPT], () => json(500, { error: 'Something went wrong.' }));
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.click(removeButton('Remove the assignment prompt'));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Assignment prompt not removed: Something went wrong.'),
+    );
+    expect(document.getElementById('assignment-state')).toHaveTextContent('Uploaded: prompt.pdf (2 KB)');
+    expect(removeButton('Remove the assignment prompt')).toBeInTheDocument();
+  });
+
+  test('a 401 signs out', async () => {
+    const api = stubApi([PROMPT]);
+    vi.stubGlobal('fetch', vi.fn((url, opts = {}) => (opts.method === 'DELETE' ? json(401, {}) : api(url, opts))));
+    const onSignOut = vi.fn();
+    render(<CourseDocuments token="tok123" project={LEAD} onSignOut={onSignOut} />);
+    await loaded();
+    fireEvent.click(removeButton('Remove the assignment prompt'));
+    await waitFor(() => expect(onSignOut).toHaveBeenCalledTimes(1));
+  });
+
+  test('while a remove is in progress, another remove asks the user to wait', async () => {
+    const fetchMock = stubDelete([PROMPT, SYLLABUS], () => new Promise(() => {}));
+    renderDocs(LEAD);
+    await loaded();
+    fireEvent.click(removeButton('Remove the assignment prompt'));
+    await waitFor(() => expect(removeButton('Remove the course syllabus')).toHaveAttribute('aria-disabled', 'true'));
+    fireEvent.click(removeButton('Remove the course syllabus'));
+    expect(screen.getByRole('status')).toHaveTextContent('Wait for the current upload or extraction to finish, then try again.');
+    expect(deletes(fetchMock)).toHaveLength(1);
+  });
+});
+
 describe('navigation', () => {
   function openApp(role, hash) {
     sessionStorage.setItem('token', 'tok123');

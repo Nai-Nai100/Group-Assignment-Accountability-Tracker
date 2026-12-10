@@ -111,6 +111,21 @@ function documentsRouter(jwtSecret) {
     });
   });
 
+  // Delete the assignment prompt or syllabus (lead only, RC-02, Issue #69): its metadata and its stored bytes.
+  // Objectives already extracted from it are left as they are.
+  router.delete('/:kind', auth, requireMember, requireLead, async (req, res, next) => {
+    try {
+      const doc = KINDS.includes(req.params.kind)
+        ? await CourseDocument.findOneAndDelete({ projectId: req.projectId, kind: req.params.kind })
+        : null;
+      if (!doc) return res.status(404).json({ error: 'Not found.' });
+      await CourseDocument.bucket().delete(doc.fileId).catch(() => {}); // already gone is fine
+      res.json({ deleted: doc.kind });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Download a document. Team members only; another project's user gets 404 (RC-03, RC-08).
   router.get('/:kind/file', auth, requireMember, async (req, res, next) => {
     try {
