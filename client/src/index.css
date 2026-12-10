@@ -1071,3 +1071,98 @@ select {
   gap: 6px 24px;
   margin: 0;
 }
+
+/* Frames B7, B8: task detail and evidence (#24). Status is symbol + text (RC-09); the chosen status button
+   also has a solid border and bold text, not colour alone. */
+.task-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.task-facts dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.task-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.status-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-buttons button[aria-pressed='true'] {
+  border: 2px solid var(--text);
+  font-weight: 700;
+}
+
+.evidence-list,
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.evidence-list li,
+.activity-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.evidence-note {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+button.file-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.evidence-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.evidence-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.evidence-form legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.evidence-kind {
+  display: flex;
+  gap: 20px;
+}
+
+label.radio {
+  flex-direction: row;
+  align-items: center;
+}
