@@ -6,6 +6,7 @@ import Milestones from './Milestones.jsx';
 import CourseDocuments from './CourseDocuments.jsx';
 import LearningObjectives from './LearningObjectives.jsx';
 import Allocation from './Allocation.jsx';
+import MyTasks from './MyTasks.jsx';
 import Shell from './Shell.jsx';
 import Sidebar from './Sidebar.jsx';
 import { ROLE_LABELS } from './Dashboard.jsx';
@@ -66,6 +67,8 @@ export default function ProjectPage({ token, projectId, screen, onSignOut, userN
     content = <Milestones token={token} project={project} onSignOut={onSignOut} />;
   } else if (screen === 'documents') {
     content = <CourseDocuments token={token} project={project} onSignOut={onSignOut} />;
+  } else if (screen === 'tasks') {
+    content = <MyTasks token={token} project={project} userName={userName} onSignOut={onSignOut} />;
   } else if (screen === 'allocation') {
     content = <Allocation token={token} project={project} onSignOut={onSignOut} />;
   } else if (screen === 'objectives') {

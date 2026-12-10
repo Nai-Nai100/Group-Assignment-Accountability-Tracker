@@ -14,7 +14,7 @@ const project = (id, name, role) => ({
   project: { id, name, role, lead: { name: 'Priya Shah' }, members: [{ id: 'u1', name: 'Priya Shah', role: 'lead' }] },
 });
 
-const MAIN_SOON = ['My Tasks', 'Team Progress', 'Discussion Board', 'Shared Files'];
+const MAIN_SOON = ['Team Progress', 'Discussion Board', 'Shared Files'];
 const SETUP_SOON = [];
 
 function stubApi() {
@@ -125,6 +125,12 @@ describe('sidebar', () => {
     signedInAt('#/projects/1');
     await h1('Transit study');
     expect(sidebar().getByRole('link', { name: 'Proposed Allocation' })).toHaveAttribute('href', '#/projects/1/allocation');
+  });
+
+  test('a member gets a My Tasks link to their tasks screen (#23)', async () => {
+    signedInAt('#/projects/2');
+    await h1('Bridge report');
+    expect(sidebar().getByRole('link', { name: 'My Tasks' })).toHaveAttribute('href', '#/projects/2/tasks');
   });
 
   test('unbuilt screens are "Coming soon" text, not links or buttons', async () => {
