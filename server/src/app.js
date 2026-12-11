@@ -8,6 +8,7 @@ const { allocationRouter } = require('./allocationRoutes');
 const { tasksRouter } = require('./tasks');
 const { postsRouter } = require('./posts');
 const { filesRouter } = require('./files');
+const { notificationsRouter } = require('./notifications');
 
 function createApp({ jwtSecret, geminiApiKey } = {}) {
   const app = express();
@@ -23,6 +24,7 @@ function createApp({ jwtSecret, geminiApiKey } = {}) {
   app.use('/api/projects/:projectId/posts', postsRouter(jwtSecret));
   app.use('/api/projects/:projectId/files', filesRouter(jwtSecret));
   app.use('/api/projects', projectsRouter(jwtSecret));
+  app.use('/api/notifications', notificationsRouter(jwtSecret));
 
   app.use((req, res) => res.status(404).json({ error: 'Not found.' }));
   // Never echo the request body or error details, so passwords can't leak into responses or logs.
