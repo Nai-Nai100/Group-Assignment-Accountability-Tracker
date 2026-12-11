@@ -51,6 +51,7 @@ describe('Proposed allocation (A9-A11)', () => {
       'PATCH /tasks/t1': () => json(200, { task: { ...TASKS[0], assigneeId: 'u2', reassigned: true } }),
     });
     let effectsPending;
+    const actEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
     globalThis.IS_REACT_ACT_ENVIRONMENT = false; // as inside findBy*, which is where AC2's tasks appear
     try {
       renderPage();
@@ -68,7 +69,7 @@ describe('Proposed allocation (A9-A11)', () => {
         observer.observe(document.body, { childList: true, subtree: true });
       });
     } finally {
-      globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+      globalThis.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
     }
     expect(effectsPending).toBe(true); // otherwise this test no longer reaches the case it guards
     await waitFor(() => expect(calls(fetchMock, 'PATCH')).toHaveLength(1));
