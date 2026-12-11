@@ -23,6 +23,21 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_NOTE = 280;
 const timeText = (iso) =>
   new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+// Downloads an evidence file through the API with the session token (RC-03); the browser never reads storage.
+// Resolves false on 401 (the caller signs out) and throws on any other failure. Also used by Team progress (B9).
+export async function downloadEvidence(fileUrl, token, name) {
+  const res = await fetch(fileUrl, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 401) return false;
+  if (!res.ok) throw new Error('Could not download the file.');
+  const href = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(href), 1000); // some browsers start the download after click returns
+  return true;
+}
+
 const evidenceLabel = (e) => (e.kind === 'link' ? e.url : e.name);
 
 // Frames B7 Task detail and B8 Complete with evidence (US-04, RC-07). Every team member can open a task and see
@@ -155,15 +170,7 @@ export default function TaskDetail({ token, project, taskId, onSignOut }) {
   // Evidence files download through the API with the session token (RC-03); the browser never reads storage.
   async function download(e) {
     try {
-      const res = await fetch(`${url}/evidence/${e.id}/file`, { headers: auth });
-      if (res.status === 401) return onSignOut();
-      if (!res.ok) throw new Error('Could not download the file.');
-      const href = URL.createObjectURL(await res.blob());
-      const a = document.createElement('a');
-      a.href = href;
-      a.download = e.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(href), 1000); // some browsers start the download after click returns
+      if (!(await downloadEvidence(`${url}/evidence/${e.id}/file`, token, e.name))) onSignOut();
     } catch (err) {
       announce(err.message);
     }

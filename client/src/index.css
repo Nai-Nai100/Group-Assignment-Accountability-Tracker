@@ -1166,3 +1166,59 @@ label.radio {
   flex-direction: row;
   align-items: center;
 }
+
+/* Frame B9: team progress (#25). One real table per milestone; it scrolls sideways on narrow screens rather
+   than squeezing the columns. Status is a symbol + text chip (RC-09). */
+.progress-group {
+  margin-bottom: 20px;
+}
+
+.progress-group h2 {
+  margin: 0;
+}
+
+.progress-group .hint {
+  margin: 2px 0 12px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.progress-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.progress-table th,
+.progress-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.progress-table thead th {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.progress-table tbody th {
+  font-weight: 600;
+}
+
+.evidence-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
