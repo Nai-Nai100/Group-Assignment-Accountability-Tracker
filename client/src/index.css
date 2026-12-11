@@ -1443,3 +1443,21 @@ a.notif:not(.unread) .notif-tag {
   font-weight: 500;
   text-decoration: underline;
 }
+
+/* On narrow screens the top bar wraps, so the panel spans the bar instead of hanging off its button. */
+@media (max-width: 600px) {
+  .topbar {
+    position: relative;
+  }
+
+  .notifications {
+    position: static;
+  }
+
+  .notif-panel {
+    top: 100%;
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+}

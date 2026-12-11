@@ -27,11 +27,12 @@ export default function Notifications({ token, onSignOut }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  // The panel closes on Escape (focus back on the button) and when a reminder's link changes the page.
+  // The panel closes on Escape from inside it (focus back on the button), when focus leaves it, and when a
+  // reminder's link changes the page.
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || !e.target.closest?.('.notifications')) return;
       setOpen(false);
       buttonRef.current?.focus();
     };
@@ -58,7 +59,12 @@ export default function Notifications({ token, onSignOut }) {
   const unread = items.filter((n) => !n.read).length;
 
   return (
-    <div className="notifications">
+    <div
+      className="notifications"
+      onBlur={(e) => {
+        if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -67,7 +73,7 @@ export default function Notifications({ token, onSignOut }) {
         aria-controls="notifications-panel"
         onClick={toggle}
       >
-        Notifications
+        Notifications{' '}
         {unread > 0 && <span className="notif-count">{unread} new</span>}
       </button>
       {open && (
@@ -89,11 +95,11 @@ export default function Notifications({ token, onSignOut }) {
                     href={`#/projects/${n.projectId}/tasks/${n.taskId}`}
                     onClick={() => markRead(n)}
                   >
-                    <span className="notif-tag">{n.read ? 'Deadline reminder' : 'New · Deadline reminder'}</span>
+                    <span className="notif-tag">{n.read ? 'Deadline reminder' : 'New · Deadline reminder'}</span>{' '}
                     <span className="notif-title">
                       “{n.milestone.title}” is due {dateText(n.milestone.dueDate)}
-                    </span>
-                    <span className="notif-body">Your task: {n.task || 'Untitled task'}.</span>
+                    </span>{' '}
+                    <span className="notif-body">Your task: {n.task || 'Untitled task'}.</span>{' '}
                     <span className="notif-open">
                       Open task <span aria-hidden="true">→</span>
                     </span>
