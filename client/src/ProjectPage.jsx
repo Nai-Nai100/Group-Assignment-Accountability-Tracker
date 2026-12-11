@@ -8,6 +8,7 @@ import LearningObjectives from './LearningObjectives.jsx';
 import Allocation from './Allocation.jsx';
 import MyTasks from './MyTasks.jsx';
 import TaskDetail from './TaskDetail.jsx';
+import TeamProgress from './TeamProgress.jsx';
 import Shell from './Shell.jsx';
 import Sidebar from './Sidebar.jsx';
 import { ROLE_LABELS } from './Dashboard.jsx';
@@ -72,6 +73,8 @@ export default function ProjectPage({ token, projectId, screen, itemId, onSignOu
     content = <TaskDetail key={itemId} token={token} project={project} taskId={itemId} onSignOut={onSignOut} />;
   } else if (screen === 'tasks') {
     content = <MyTasks token={token} project={project} userName={userName} onSignOut={onSignOut} />;
+  } else if (screen === 'progress') {
+    content = <TeamProgress token={token} project={project} onSignOut={onSignOut} />;
   } else if (screen === 'allocation') {
     content = <Allocation token={token} project={project} onSignOut={onSignOut} />;
   } else if (screen === 'objectives') {
