@@ -8,22 +8,12 @@ const Objective = require('./models/Objective');
 const ProgressUpdate = require('./models/ProgressUpdate');
 const Task = require('./models/Task');
 const User = require('./models/User');
+const { fileName, readBody, store, sendFile } = require('./gridfs');
 
 const { MAX_BYTES, MAX_NOTE } = ProgressUpdate;
 const find = (list, id) => list.find((x) => x._id.equals(id));
 const objectiveText = (task, objectives) =>
   task.objectiveIds.map((id) => find(objectives, id)?.text).filter(Boolean).join('; ');
-
-// Evidence file bytes, read with Express's own raw parser like course documents (Issue #17: no upload library).
-// It runs only after the assignee check, so nobody else can make the server read a 20 MB body.
-const rawParser = express.raw({ type: () => true, limit: MAX_BYTES });
-const readFile = (req, res) =>
-  new Promise((resolve, reject) => {
-    rawParser(req, res, (err) => {
-      if (err && err.type === 'entity.too.large') return resolve('too large');
-      return err ? reject(err) : resolve();
-    });
-  });
 
 // A URI-encoded header value, or null if it can't be decoded.
 function header(req, name) {
@@ -32,16 +22,6 @@ function header(req, name) {
   } catch {
     return null;
   }
-}
-
-// Writes the bytes to GridFS and resolves with the new file's id.
-function store(buffer, name, metadata) {
-  return new Promise((resolve, reject) => {
-    const upload = ProgressUpdate.bucket().openUploadStream(name, { metadata });
-    upload.once('finish', () => resolve(upload.id));
-    upload.once('error', reject);
-    upload.end(buffer);
-  });
 }
 
 // Mounted at /api/projects/:projectId/tasks (frames B6, D5, B7, B8; US-03, US-04).
@@ -242,16 +222,17 @@ function tasksRouter(jwtSecret) {
         return res.status(201).json({ update: { id: update._id, createdAt: update.createdAt } });
       }
 
-      const name = header(req, 'X-File-Name')?.split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f]/g, '').trim();
+      const name = fileName(req);
       const note = header(req, 'X-Note');
       if (!name || name.length > 200) return res.status(400).json({ error: 'The file needs a name of up to 200 characters.' });
       if (note === null || note.trim().length > MAX_NOTE) {
         return res.status(400).json({ error: `The note can be up to ${MAX_NOTE} characters.` });
       }
-      if ((await readFile(req, res)) === 'too large') return res.status(413).json({ error: 'The file is larger than 20 MB.' });
+      // Read only after the assignee check, so nobody else can make the server read a 20 MB body.
+      if ((await readBody(req, res, MAX_BYTES)) === 'too large') return res.status(413).json({ error: 'The file is larger than 20 MB.' });
       const buffer = req.body;
       if (!Buffer.isBuffer(buffer) || !buffer.length) return res.status(400).json({ error: 'The file is empty.' });
-      fileId = await store(buffer, name, { projectId: req.projectId, taskId: req.task._id });
+      fileId = await store(ProgressUpdate.bucket(), buffer, name, { projectId: req.projectId, taskId: req.task._id });
       const update = await ProgressUpdate.create({ ...base, evidence: { kind: 'file', fileId, name, size: buffer.length }, note });
       res.status(201).json({ update: { id: update._id, createdAt: update.createdAt } });
     } catch (err) {
@@ -269,17 +250,7 @@ function tasksRouter(jwtSecret) {
         ? await ProgressUpdate.findOne({ _id: updateId, taskId: req.task._id, projectId: req.projectId, 'evidence.kind': 'file' })
         : null;
       if (!update) return res.status(404).json({ error: 'Not found.' });
-      res.set({
-        'Content-Type': 'application/octet-stream',
-        'Content-Length': String(update.evidence.size),
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(update.evidence.name)}`,
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'private, no-store',
-      });
-      ProgressUpdate.bucket()
-        .openDownloadStream(update.evidence.fileId)
-        .on('error', (err) => (res.headersSent ? res.destroy(err) : next(err)))
-        .pipe(res);
+      sendFile(res, next, ProgressUpdate.bucket(), update.evidence);
     } catch (err) {
       next(err);
     }

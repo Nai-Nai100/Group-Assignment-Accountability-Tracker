@@ -3,6 +3,7 @@ const { requireAuth } = require('./auth');
 const { requireMember, requireLead } = require('./access');
 const CourseDocument = require('./models/CourseDocument');
 const Project = require('./models/Project');
+const { fileName, store, sendFile } = require('./gridfs');
 
 const { KINDS, TYPES, MAX_BYTES } = CourseDocument;
 const MAX_NOTE = 2000;
@@ -14,30 +15,6 @@ function readFile(req, res, next) {
   rawParser(req, res, (err) => {
     if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'The file is larger than 20 MB.' });
     next(err);
-  });
-}
-
-// File name from the X-File-Name header (URI-encoded by the client), without any folder path.
-function fileName(req) {
-  try {
-    const name = decodeURIComponent(req.get('X-File-Name') || '')
-      .split(/[\\/]/)
-      .pop()
-      .replace(/[\u0000-\u001f\u007f]/g, '')
-      .trim();
-    return name && name.length <= 200 ? name : null;
-  } catch {
-    return null;
-  }
-}
-
-// Writes the bytes to GridFS and resolves with the new file's id.
-function store(buffer, name, metadata) {
-  return new Promise((resolve, reject) => {
-    const upload = CourseDocument.bucket().openUploadStream(name, { metadata });
-    upload.once('finish', () => resolve(upload.id));
-    upload.once('error', reject);
-    upload.end(buffer);
   });
 }
 
@@ -94,7 +71,7 @@ function documentsRouter(jwtSecret) {
       let fileId;
       try {
         const { kind } = req.params;
-        fileId = await store(buffer, name, { projectId: req.projectId, kind });
+        fileId = await store(CourseDocument.bucket(), buffer, name, { projectId: req.projectId, kind });
         const fields = { fileId, name, contentType, size: buffer.length, uploadedBy: req.userId, uploadedAt: new Date() };
         const old = await CourseDocument.findOneAndUpdate(
           { projectId: req.projectId, kind },
@@ -133,17 +110,7 @@ function documentsRouter(jwtSecret) {
         ? await CourseDocument.findOne({ projectId: req.projectId, kind: req.params.kind })
         : null;
       if (!doc) return res.status(404).json({ error: 'Not found.' });
-      res.set({
-        'Content-Type': doc.contentType,
-        'Content-Length': String(doc.size),
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(doc.name)}`,
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'private, no-store',
-      });
-      CourseDocument.bucket()
-        .openDownloadStream(doc.fileId)
-        .on('error', (err) => (res.headersSent ? res.destroy(err) : next(err))) // mid-stream: cut the download off
-        .pipe(res);
+      sendFile(res, next, CourseDocument.bucket(), doc);
     } catch (err) {
       next(err);
     }
