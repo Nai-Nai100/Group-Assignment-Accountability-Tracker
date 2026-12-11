@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const express = require('express');
 const { requireAuth } = require('./auth');
 const { requireMember } = require('./access');
+const Membership = require('./models/Membership');
 const Milestone = require('./models/Milestone');
 const Objective = require('./models/Objective');
 const ProgressUpdate = require('./models/ProgressUpdate');
@@ -74,6 +75,60 @@ function tasksRouter(jwtSecret) {
             milestone: milestone && { title: milestone.title, dueDate: milestone.dueDate },
           };
         }),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // B9 Team progress (US-13): every accepted task of this project, grouped by milestone in date order, with its
+  // member, progress, evidence and reason. Any member can read it; every query is scoped to req.projectId
+  // (RC-03). Proposals never appear (RC-06). Tasks are listed in member join order.
+  router.get('/', auth, requireMember, async (req, res, next) => {
+    try {
+      const { projectId } = req;
+      const [tasks, memberships] = await Promise.all([
+        Task.find({ projectId, status: 'active' }).sort({ _id: 1 }),
+        Membership.find({ projectId }, 'userId').sort({ _id: 1 }).lean(),
+      ]);
+      const [objectives, milestones, evidence, users] = await Promise.all([
+        Objective.find({ projectId, _id: { $in: tasks.flatMap((t) => t.objectiveIds) } }, 'text').lean(),
+        Milestone.find({ projectId, _id: { $in: tasks.map((t) => t.milestoneId) } }, 'title dueDate')
+          .sort({ dueDate: 1, title: 1 })
+          .lean(),
+        ProgressUpdate.find({ projectId, taskId: { $in: tasks.map((t) => t._id) }, 'evidence.kind': { $exists: true } })
+          .sort({ createdAt: 1, _id: 1 })
+          .lean(),
+        User.find({ _id: { $in: tasks.map((t) => t.assigneeId) } }, 'name').lean(),
+      ]);
+      const order = (t) => {
+        const i = memberships.findIndex((m) => t.assigneeId && m.userId.equals(t.assigneeId));
+        return i === -1 ? memberships.length : i;
+      };
+      res.json({
+        accepted: tasks.length > 0,
+        milestones: milestones.map((m) => ({
+          id: m._id,
+          title: m.title,
+          dueDate: m.dueDate,
+          tasks: tasks
+            .filter((t) => t.milestoneId.equals(m._id))
+            .sort((a, b) => order(a) - order(b))
+            .map((t) => ({
+              id: t._id,
+              objective: objectiveText(t, objectives),
+              reason: t.reason,
+              progress: t.progress,
+              assignee: { id: t.assigneeId, name: (t.assigneeId && find(users, t.assigneeId)?.name) || 'A member' },
+              evidence: evidence
+                .filter((u) => u.taskId.equals(t._id))
+                .map((u) =>
+                  u.evidence.kind === 'link'
+                    ? { id: u._id, kind: 'link', url: u.evidence.url, createdAt: u.createdAt }
+                    : { id: u._id, kind: 'file', name: u.evidence.name, createdAt: u.createdAt },
+                ),
+            })),
+        })),
       });
     } catch (err) {
       next(err);
