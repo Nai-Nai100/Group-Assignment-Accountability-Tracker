@@ -1185,9 +1185,13 @@ label.radio {
   overflow-x: auto;
 }
 
+/* Fixed column widths (#74): the layout no longer depends on content length, so short columns aren't squashed
+   and the reason doesn't take over the row. Cells break only a word too long for its column; headers and the
+   status label never break. Below 760px the table scrolls inside its focusable wrapper (#25). */
 .progress-table {
   width: 100%;
-  min-width: 720px;
+  min-width: 760px; /* keeps the Status column wide enough for "○ Not started" on one line */
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -1198,7 +1202,33 @@ label.radio {
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+/* Task, Member, Status, Evidence, Allocation reason */
+.progress-table thead th:nth-child(1) {
+  width: 22%;
+}
+
+.progress-table thead th:nth-child(2) {
+  width: 14%;
+}
+
+.progress-table thead th:nth-child(3) {
+  width: 18%;
+}
+
+.progress-table thead th:nth-child(4) {
+  width: 18%;
+}
+
+.progress-table thead th:nth-child(5) {
+  width: 28%;
+}
+
+.progress-table thead th,
+.progress-table .chip {
+  white-space: nowrap;
 }
 
 .progress-table thead th {
@@ -1221,6 +1251,7 @@ label.radio {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  overflow-wrap: anywhere; /* long URLs and file names still wrap inside the fixed column */
 }
 
 /* Frame D2: discussion board (#26). Replies sit under their post with an indent and a left rule. */
