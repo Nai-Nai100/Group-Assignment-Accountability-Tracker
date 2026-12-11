@@ -66,12 +66,13 @@ export default function TeamProgress({ token, project, onSignOut }) {
       {data?.milestones.map((m) => {
         const done = m.tasks.filter((t) => t.progress === 'complete').length;
         return (
-          <section key={m.id} className="card progress-group" aria-labelledby={`ms-${m.id}`}>
+          <section key={m.id} className="card progress-group">
             <h2 id={`ms-${m.id}`}>{m.title}</h2>
             <p className="hint">
               Due {dateText(m.dueDate)} · {done} of {m.tasks.length} complete
             </p>
-            <div className="table-scroll">
+            {/* Focusable so keyboard users can scroll a table wider than the screen (WCAG 2.1.1). */}
+            <div className="table-scroll" tabIndex={0} role="group" aria-labelledby={`ms-${m.id}`}>
               <table className="progress-table">
                 <caption className="sr-only">
                   Tasks for {m.title}, due {dateText(m.dueDate)}: {done} of {m.tasks.length} complete
@@ -103,12 +104,12 @@ export default function TeamProgress({ token, project, onSignOut }) {
                                 {e.kind === 'link' ? (
                                   <a href={e.url} target="_blank" rel="noopener noreferrer">
                                     {e.url}
-                                    <span className="sr-only"> (link, opens in a new tab)</span>
+                                    <span className="sr-only"> (opens in a new tab)</span>
                                   </a>
                                 ) : (
                                   <button type="button" className="file-link" onClick={() => download(t, e)}>
                                     {e.name}
-                                    <span className="sr-only"> (file, download)</span>
+                                    <span className="sr-only"> (download)</span>
                                   </button>
                                 )}
                               </li>
