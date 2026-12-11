@@ -1351,3 +1351,95 @@ label.radio {
   display: block;
   margin-top: 2px;
 }
+
+/* Frames C1/C2: top-bar notifications (#28). The panel drops below its button; each reminder is a link to its task. */
+.notifications {
+  position: relative;
+}
+
+.notif-count {
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--error-text);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notif-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 5;
+  width: min(360px, 86vw);
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 15%);
+}
+
+.notif-panel h2 {
+  margin: 0;
+  padding: 8px 10px;
+  font-weight: 500;
+}
+
+.notif-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notif-panel .hint,
+.notif-panel .error {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+a.notif {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a.notif.unread {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+}
+
+.notif-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--error-text);
+}
+
+a.notif:not(.unread) .notif-tag {
+  color: var(--muted);
+}
+
+.notif-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.notif-body {
+  font-size: 13px;
+}
+
+.notif-open {
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+}
