@@ -15,6 +15,7 @@ export default function Discussion({ token, project, onSignOut }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [postError, setPostError] = useState('');
+  const [errorField, setErrorField] = useState(''); // 'title' | 'body' | 'both': only that field is marked invalid
   const [replyTo, setReplyTo] = useState(null); // id of the post whose reply form is open
   const [reply, setReply] = useState('');
   const [replyError, setReplyError] = useState('');
@@ -71,18 +72,22 @@ export default function Discussion({ token, project, onSignOut }) {
   async function publish(e) {
     e.preventDefault();
     if (busy) return;
-    const fail = (msg) => setPostError((prev) => again(prev, msg));
-    if (!title.trim()) return fail('Give the post a title.');
-    if (!body.trim()) return fail('Write something in the post.');
+    const fail = (msg, field) => {
+      setErrorField(field);
+      setPostError((prev) => again(prev, msg));
+    };
+    if (!title.trim()) return fail('Give the post a title.', 'title');
+    if (!body.trim()) return fail('Write something in the post.', 'body');
     setBusy(true);
     try {
       if (!(await send('', { title, body }))) return;
       setTitle('');
       setBody('');
       setPostError('');
+      setErrorField('');
       announce('Post published.');
     } catch (err) {
-      fail(`Not published: ${err.message}`);
+      fail(`Not published: ${err.message}`, 'both');
     } finally {
       setBusy(false);
     }
@@ -143,8 +148,8 @@ export default function Discussion({ token, project, onSignOut }) {
                 id="post-title"
                 maxLength={MAX_TITLE}
                 value={title}
-                aria-invalid={postError ? true : undefined}
-                aria-describedby={postError ? 'post-error' : undefined}
+                aria-invalid={postError && errorField !== 'body' ? true : undefined}
+                aria-describedby={postError && errorField !== 'body' ? 'post-error' : undefined}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </label>
@@ -156,8 +161,8 @@ export default function Discussion({ token, project, onSignOut }) {
                 maxLength={MAX_BODY}
                 placeholder="Write your post…"
                 value={body}
-                aria-invalid={postError ? true : undefined}
-                aria-describedby={postError ? 'post-error' : undefined}
+                aria-invalid={postError && errorField !== 'title' ? true : undefined}
+                aria-describedby={postError && errorField !== 'title' ? 'post-error' : undefined}
                 onChange={(e) => setBody(e.target.value)}
               />
             </label>
@@ -243,6 +248,7 @@ export default function Discussion({ token, project, onSignOut }) {
                           }}
                           aria-label={`Reply to ${p.title}`}
                           onClick={() => {
+                            if (busy) return; // a send in progress would close this new form and lose the draft
                             setReplyTo(p.id);
                             setReply('');
                             setReplyError('');
