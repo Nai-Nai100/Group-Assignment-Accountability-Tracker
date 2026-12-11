@@ -400,10 +400,13 @@ OQ-01 - Objective Extraction Method                       Decided (2026-11, conf
 OQ-03 - Contested Objectives                                Decided (2026-12): the member with fewer tasks gets it;
                                                             if still tied, members take turns as objectives are
                                                             processed.
-OQ-04 - Notification Channel                                In-app notification alone is simpler; email reaches a
-                                                            member who is not in the application, which is the
-                                                            case the feature exists for. Email adds a mail-delivery
-                                                            dependency and a deliverability risk.
+OQ-04 - Notification Channel                                Decided (2026-12): in-app notifications only, with no
+                                                            email. The daily job runs on a timer inside the
+                                                            application server, with no scheduler dependency, and
+                                                            never notifies a member twice for the same task and
+                                                            milestone. Email, which would reach members who are not
+                                                            in the application, can be added later as a second
+                                                            channel. Details: ARCHITECTURE.md Section 8.
 OQ-05 - File Storage Approach                               Decided (2026-11, confirmed 2026-12): files are stored
                                                             in MongoDB using GridFS, with no third-party object
                                                             storage. Section 5.1 reflects this. Course documents
