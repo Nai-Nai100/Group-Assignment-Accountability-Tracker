@@ -5,6 +5,8 @@ import App from './App.jsx';
 const json = (status, body) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body });
 
 const PROJECTS = { projects: [{ id: '1', name: 'Transit study', role: 'lead' }, { id: '2', name: 'Bridge report', role: 'member' }] };
+// The signed-in top bar also loads /api/notifications (Issue #28).
+const signedInApi = (url) => (url === '/api/notifications' ? json(200, { notifications: [] }) : json(200, PROJECTS));
 
 function fillAndSubmit() {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'priya@university.edu' } });
@@ -35,7 +37,7 @@ describe('sign-in screen', () => {
   });
 
   test('successful sign-in stores the token and shows projects with role labels', async () => {
-    const fetchMock = vi.fn((url) => (url === '/api/auth/signin' ? json(200, { token: 'tok123', user: {} }) : json(200, PROJECTS)));
+    const fetchMock = vi.fn((url) => (url === '/api/auth/signin' ? json(200, { token: 'tok123', user: {} }) : signedInApi(url)));
     vi.stubGlobal('fetch', fetchMock);
     render(<App />);
     fillAndSubmit();
@@ -89,7 +91,7 @@ describe('signed in', () => {
 
   test('Sign out returns to the sign-in screen', async () => {
     sessionStorage.setItem('token', 'tok123');
-    vi.stubGlobal('fetch', vi.fn(() => json(200, PROJECTS)));
+    vi.stubGlobal('fetch', vi.fn(signedInApi));
     render(<App />);
     await screen.findByRole('link', { name: 'Open project: Transit study' });
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));

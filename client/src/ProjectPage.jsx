@@ -97,6 +97,7 @@ export default function ProjectPage({ token, projectId, screen, itemId, onSignOu
 
   return (
     <Shell
+      token={token}
       title={project ? project.name : 'Project'}
       userName={userName}
       roleLabel={project && ROLE_LABELS[project.role]}

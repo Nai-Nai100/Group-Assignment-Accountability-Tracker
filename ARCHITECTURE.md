@@ -61,7 +61,7 @@ Role is stored on **Membership**, not on User (DD-05). One user can be lead on o
 | `progressUpdates` | taskId, authorId, status, evidence (file ref or link), note, createdAt (server) | Append-only for others (RC-07). |
 | `posts` | projectId, authorId, parentId (nullable), title (top-level posts only, frame D2), body, createdAt | One level of threaded reply minimum. |
 | `files` | projectId, milestoneId, storageRef, uploadedBy, uploadedAt | Shared file space. |
-| `notifications` | userId, taskId, milestoneId, createdAt, readAt | Channel pending OQ-04. |
+| `notifications` | userId, projectId, taskId, milestoneId, createdAt, readAt | In-app only (OQ-04). Unique on (userId, taskId, milestoneId). |
 
 ## 4. Key flows
 
@@ -104,7 +104,7 @@ These are not optional and apply to every Issue.
 | OQ-01 | ~~Language-model API vs rules-based objective extraction~~ **Decided 2026-11, see Section 8** | Extraction service; RC-08 disclosure text |
 | OQ-02 | ~~Allocation weighting rule~~ **Decided 2026-12, see Section 8** | Allocation engine |
 | OQ-03 | ~~Tie-break for contested objectives~~ **Decided 2026-12, see Section 8** | Allocation engine |
-| OQ-04 | In-app only vs email notifications | Notification job; adds mail dependency if email |
+| OQ-04 | ~~In-app only vs email notifications~~ **Decided 2026-12, see Section 8** | Notification job; adds mail dependency if email |
 | OQ-05 | ~~Object storage vs storing files in MongoDB~~ **Decided 2026-11, see Section 8** | Upload, evidence and file-space Issues |
 
 When an Issue hits one of these, stop and leave a comment for the human owner. Record each decision here as it is made.
@@ -132,3 +132,5 @@ When an Issue hits one of these, stop and leave a comment for the human owner. R
 | 2026-12 | Evidence files (within OQ-05): any file type, at most 20 MB, stored in a separate GridFS bucket `evidence` and only ever downloaded as `application/octet-stream` attachments with `nosniff`. Evidence is never deleted, not even by its author. Only the author may edit the note on their evidence; the edit time is stored and shown to the whole team | Human decision, Issue #24 |
 | 2026-12 | Within that decision, chosen by the implementing agent: evidence links must be http(s), at most 2000 characters; notes are at most 280 characters (as in the prototype); progress records live in `progressUpdates` | Agent choice, Issue #24 (human may revise) |
 | 2026-12 | OQ-05 covers the shared file space. Shared files: any file type, at most 20 MB, in a separate GridFS bucket `sharedFiles`, downloaded only as attachments; every member and the lead can upload and download; each file is filed under one milestone of its project; shared files are never deleted, by anyone | Human decision, Issue #27 |
+| 2026-12 | OQ-04: notifications are in-app only, no email. The daily job runs on a built-in Node timer in the server process, with no scheduler dependency, and never creates the same notification twice | Human decision, Issue #28 |
+| 2026-12 | Notification details: the job runs once at startup and then daily at 06:00 UTC; "three days ahead" is counted in UTC because milestone dates are stored as UTC calendar dates; one notification per (member, task, milestone), enforced by a unique index; `projectId` stored so reminders from projects the user has left are hidden | Agent choice, Issue #28 (human may revise) |

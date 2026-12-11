@@ -131,7 +131,7 @@ export default function App() {
   }
   // Your projects and Create a project have the top bar but no sidebar.
   return (
-    <Shell title="Your projects" userName={userName} projectCount={projectCount} onSignOut={signOut}>
+    <Shell token={token} title="Your projects" userName={userName} projectCount={projectCount} onSignOut={signOut}>
       {route.name === 'new' ? (
         <CreateProject
           token={token}

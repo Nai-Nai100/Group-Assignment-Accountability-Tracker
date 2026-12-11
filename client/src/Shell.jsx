@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { currentTheme, savedTheme, saveTheme } from './theme.js';
+import Notifications from './Notifications.jsx';
 
 function ThemeToggle() {
   const [theme, setTheme] = useState(currentTheme);
@@ -30,9 +31,9 @@ function ThemeToggle() {
   );
 }
 
-// The signed-in app frame (prototype top bar): app name and current title, All projects, theme toggle,
+// The signed-in app frame (prototype top bar): app name and current title, All projects, Notifications (C1), theme toggle,
 // the user's name (with their role on the current project), Sign out. `sidebar` is shown inside a project.
-export default function Shell({ title, userName, roleLabel, projectCount, onSignOut, sidebar, children }) {
+export default function Shell({ token, title, userName, roleLabel, projectCount, onSignOut, sidebar, children }) {
   return (
     <>
       <header className="topbar">
@@ -44,6 +45,7 @@ export default function Shell({ title, userName, roleLabel, projectCount, onSign
           <a className="button secondary" href="#/">
             All projects{projectCount != null && ` · ${projectCount}`}
           </a>
+          {token && <Notifications token={token} onSignOut={onSignOut} />}
           <ThemeToggle />
           <div className="topbar-user">
             {userName && (

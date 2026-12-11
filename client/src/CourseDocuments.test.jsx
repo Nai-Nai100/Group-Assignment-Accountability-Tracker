@@ -541,6 +541,7 @@ describe('navigation', () => {
         json(200, { project: { ...project, lead: { name: 'Priya' }, members: [{ id: 'u1', name: 'Priya', role: 'lead' }] } }),
       [URL]: () => json(200, { documents: [], profNote: '' }),
       '/api/projects/1/objectives': () => json(200, { objectives: [] }),
+      '/api/notifications': () => json(200, { notifications: [] }),
     };
     vi.stubGlobal('fetch', vi.fn((url) => (routes[url] || (() => json(200, {})))()));
     render(<App />);
