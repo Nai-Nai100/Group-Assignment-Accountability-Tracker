@@ -1187,10 +1187,10 @@ label.radio {
 
 /* Fixed column widths (#74): the layout no longer depends on content length, so short columns aren't squashed
    and the reason doesn't take over the row. Cells break only a word too long for its column; headers and the
-   status label never break. Below 760px the table scrolls inside its focusable wrapper (#25). */
+   status label never break. Below about 760px the table scrolls inside its focusable wrapper (#25). */
 .progress-table {
   width: 100%;
-  min-width: 760px; /* keeps the Status column wide enough for "○ Not started" on one line */
+  min-width: 54em; /* ≈760px at 14px; in em so text-only zoom widens the columns too, keeping "○ Not started" on one line */
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 14px;
