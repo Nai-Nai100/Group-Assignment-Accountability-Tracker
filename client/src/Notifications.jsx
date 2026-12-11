@@ -15,7 +15,7 @@ export default function Notifications({ token, onSignOut }) {
       const res = await fetch('/api/notifications', { headers: auth });
       if (res.status === 401) return onSignOut();
       if (!res.ok) throw new Error();
-      setItems((await res.json()).notifications);
+      setItems((await res.json()).notifications ?? []);
       setError('');
     } catch {
       setError('Notifications could not be loaded.');
