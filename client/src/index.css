@@ -1277,3 +1277,46 @@ label.radio {
   gap: 8px;
   margin-left: 42px; /* lines up with the replies above it */
 }
+
+/* Frame D3: shared files (#27). */
+.file-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+}
+
+.file-upload .hint {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.file-group {
+  margin-bottom: 16px;
+}
+
+.file-group h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.file-group > .hint {
+  margin: 2px 0 10px;
+}
+
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.file-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.file-meta {
+  display: block;
+  margin-top: 2px;
+}

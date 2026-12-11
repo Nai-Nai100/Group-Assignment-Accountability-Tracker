@@ -7,7 +7,7 @@ const MAIN = [
   { label: 'Skill Profile', screen: 'profile' },
   { label: 'Team Progress', screen: 'progress' },
   { label: 'Discussion Board', screen: 'discussion' },
-  { label: 'Shared Files' },
+  { label: 'Shared Files', screen: 'files' },
 ];
 const SETUP = [
   { label: 'Invite Team Members', screen: 'invite' },
