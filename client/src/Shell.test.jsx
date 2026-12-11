@@ -14,8 +14,6 @@ const project = (id, name, role) => ({
   project: { id, name, role, lead: { name: 'Priya Shah' }, members: [{ id: 'u1', name: 'Priya Shah', role: 'lead' }] },
 });
 
-const MAIN_SOON = ['Shared Files'];
-const SETUP_SOON = [];
 
 function stubApi() {
   const routes = {
@@ -150,29 +148,33 @@ describe('sidebar', () => {
     expect(link).toHaveAttribute('aria-current', 'page');
   });
 
-  test('unbuilt screens are "Coming soon" text, not links or buttons', async () => {
+  test('every member gets a Shared Files link, current on the shared files screen (#27)', async () => {
+    signedInAt('#/projects/2/files');
+    vi.mocked(fetch).mockImplementation((url) =>
+      json(200, url === '/api/projects/2/files' ? { milestones: [] } : url === '/api/projects' ? PROJECTS : project('2', 'Bridge report', 'member')),
+    );
+    await h1('Shared files');
+    const link = sidebar().getByRole('link', { name: 'Shared Files' });
+    expect(link).toHaveAttribute('href', '#/projects/2/files');
+    expect(link).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('every sidebar item is built: nothing says "Coming soon"', async () => {
     signedInAt('#/projects/1');
     await h1('Transit study');
     expect(sidebar().getByText('Project setup · team lead')).toBeInTheDocument();
-    for (const label of [...MAIN_SOON, ...SETUP_SOON]) {
-      const item = sidebar().getByText(label);
-      expect(item).toHaveTextContent(`${label} Coming soon`);
-      expect(item.closest('a, button')).toBeNull();
-      expect(sidebar().queryByRole('link', { name: new RegExp(label) })).toBeNull();
-      expect(sidebar().queryByRole('button', { name: new RegExp(label) })).toBeNull();
-    }
+    expect(sidebar().queryByText(/Coming soon/)).toBeNull();
   });
 
   test('a member sees no Project setup section or setup items', async () => {
     signedInAt('#/projects/2');
     await h1('Bridge report');
     expect(sidebar().getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
-    for (const label of MAIN_SOON) expect(sidebar().getByText(label)).toBeInTheDocument();
+    expect(sidebar().getByRole('link', { name: 'Shared Files' })).toBeInTheDocument();
     expect(sidebar().queryByText('Project setup · team lead')).toBeNull();
     expect(sidebar().queryByText('Invite Team Members')).toBeNull();
     expect(sidebar().queryByText('Learning Objectives')).toBeNull();
     expect(sidebar().queryByText('Proposed Allocation')).toBeNull();
-    for (const label of SETUP_SOON) expect(sidebar().queryByText(label)).toBeNull();
   });
 
   test('no sidebar on Your projects or Create a project', async () => {
