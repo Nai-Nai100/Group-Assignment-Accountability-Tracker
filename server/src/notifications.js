@@ -69,10 +69,15 @@ function notificationsRouter(jwtSecret) {
   router.get('/', auth, async (req, res, next) => {
     try {
       const list = await Notification.find({ userId: req.userId }).sort({ createdAt: -1, _id: -1 }).limit(50).lean();
-      const [memberships, tasks, milestones] = await Promise.all([
-        Membership.find({ userId: req.userId, projectId: { $in: list.map((n) => n.projectId) } }, 'projectId').lean(),
-        Task.find({ _id: { $in: list.map((n) => n.taskId) } }, 'objectiveIds').lean(),
-        Milestone.find({ _id: { $in: list.map((n) => n.milestoneId) } }, 'title dueDate').lean(),
+      const memberships = await Membership.find(
+        { userId: req.userId, projectId: { $in: list.map((n) => n.projectId) } },
+        'projectId',
+      ).lean();
+      // Read tasks and milestones only from projects the user still belongs to.
+      const projectId = { $in: memberships.map((m) => m.projectId) };
+      const [tasks, milestones] = await Promise.all([
+        Task.find({ _id: { $in: list.map((n) => n.taskId) }, projectId }, 'objectiveIds').lean(),
+        Milestone.find({ _id: { $in: list.map((n) => n.milestoneId) }, projectId }, 'title dueDate').lean(),
       ]);
       const objectives = await Objective.find({ _id: { $in: tasks.flatMap((t) => t.objectiveIds) } }, 'text').lean();
       const byId = (items, id) => items.find((x) => x._id.equals(id));
