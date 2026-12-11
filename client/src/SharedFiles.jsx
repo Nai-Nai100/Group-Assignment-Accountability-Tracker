@@ -137,7 +137,7 @@ export default function SharedFiles({ token, project, onSignOut }) {
               />
             </label>
             <p className="hint" id="file-upload-hint">
-              Choosing a file uploads it to the milestone above straight away.
+              Choosing a file uploads it straight away to the milestone you picked.
             </p>
           </div>
           <p role="status" className="note">
