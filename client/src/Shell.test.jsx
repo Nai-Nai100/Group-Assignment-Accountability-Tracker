@@ -14,7 +14,7 @@ const project = (id, name, role) => ({
   project: { id, name, role, lead: { name: 'Priya Shah' }, members: [{ id: 'u1', name: 'Priya Shah', role: 'lead' }] },
 });
 
-const MAIN_SOON = ['Discussion Board', 'Shared Files'];
+const MAIN_SOON = ['Shared Files'];
 const SETUP_SOON = [];
 
 function stubApi() {
@@ -137,6 +137,17 @@ describe('sidebar', () => {
     signedInAt('#/projects/2');
     await h1('Bridge report');
     expect(sidebar().getByRole('link', { name: 'Team Progress' })).toHaveAttribute('href', '#/projects/2/progress');
+  });
+
+  test('every member gets a Discussion Board link, current on the discussion board (#26)', async () => {
+    signedInAt('#/projects/2/discussion');
+    vi.mocked(fetch).mockImplementation((url) =>
+      json(200, url === '/api/projects/2/posts' ? { posts: [] } : url === '/api/projects' ? PROJECTS : project('2', 'Bridge report', 'member')),
+    );
+    await h1('Discussion board');
+    const link = sidebar().getByRole('link', { name: 'Discussion Board' });
+    expect(link).toHaveAttribute('href', '#/projects/2/discussion');
+    expect(link).toHaveAttribute('aria-current', 'page');
   });
 
   test('unbuilt screens are "Coming soon" text, not links or buttons', async () => {

@@ -6,7 +6,7 @@ const MAIN = [
   { label: 'My Tasks', screen: 'tasks' },
   { label: 'Skill Profile', screen: 'profile' },
   { label: 'Team Progress', screen: 'progress' },
-  { label: 'Discussion Board' },
+  { label: 'Discussion Board', screen: 'discussion' },
   { label: 'Shared Files' },
 ];
 const SETUP = [
