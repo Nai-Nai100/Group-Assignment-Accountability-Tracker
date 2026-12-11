@@ -10,6 +10,7 @@ import MyTasks from './MyTasks.jsx';
 import TaskDetail from './TaskDetail.jsx';
 import TeamProgress from './TeamProgress.jsx';
 import Discussion from './Discussion.jsx';
+import SharedFiles from './SharedFiles.jsx';
 import Shell from './Shell.jsx';
 import Sidebar from './Sidebar.jsx';
 import { ROLE_LABELS } from './Dashboard.jsx';
@@ -74,6 +75,8 @@ export default function ProjectPage({ token, projectId, screen, itemId, onSignOu
     content = <TaskDetail key={itemId} token={token} project={project} taskId={itemId} onSignOut={onSignOut} />;
   } else if (screen === 'tasks') {
     content = <MyTasks token={token} project={project} userName={userName} onSignOut={onSignOut} />;
+  } else if (screen === 'files') {
+    content = <SharedFiles token={token} project={project} onSignOut={onSignOut} />;
   } else if (screen === 'discussion') {
     content = <Discussion token={token} project={project} onSignOut={onSignOut} />;
   } else if (screen === 'progress') {
