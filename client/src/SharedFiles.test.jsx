@@ -78,6 +78,22 @@ describe('layout (frame D3, RC-09)', () => {
     expect(status()).toBeInTheDocument();
   });
 
+  // #77: the stacked CSS layout relies on this DOM order inside .file-upload.
+  test('upload form order: Milestone label/select, then Upload file label/input, then the hint right after', async () => {
+    stubApi();
+    renderPage();
+    await loaded();
+    const form = document.querySelector('.file-upload');
+    const [first, second, third] = form.children;
+    expect(form.children).toHaveLength(3);
+    expect(first.tagName).toBe('LABEL');
+    expect(first).toContainElement(screen.getByRole('combobox', { name: 'Milestone' }));
+    expect(second.tagName).toBe('LABEL');
+    expect(second).toContainElement(screen.getByLabelText('Upload file'));
+    expect(third).toHaveAttribute('id', 'file-upload-hint');
+    expect(second.nextElementSibling).toBe(third);
+  });
+
   test('one section per milestone with due date, count, files with uploader and time; empty milestone says so', async () => {
     stubApi();
     renderPage();
