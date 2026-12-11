@@ -1310,16 +1310,16 @@ label.radio {
 }
 
 /* Frame D3: shared files (#27). */
-.file-upload {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 20px;
+/* Upload form (#77): uses the card's own column layout, so each label sits above its control on the left,
+   and both controls fill the card's width. The hint sits under the file input at the label-to-control gap. */
+.file-upload select,
+.file-upload input {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .file-upload .hint {
-  flex: 1 1 100%;
-  margin: 0;
+  margin: -10px 0 0;
 }
 
 .file-group {
