@@ -59,7 +59,7 @@ Role is stored on **Membership**, not on User (DD-05). One user can be lead on o
 | `allocations` | projectId, status (`proposed`/`accepted`), acceptedBy, acceptedAt | Only one accepted allocation is active. |
 | `tasks` | projectId, milestoneId, assigneeId, objectiveIds[], basis (`strength`/`learning`), reason, status | Exactly one milestone per task. `reason` is required (RC-05). |
 | `progressUpdates` | taskId, authorId, status, evidence (file ref or link), note, createdAt (server) | Append-only for others (RC-07). |
-| `posts` | projectId, authorId, parentId (nullable), body, createdAt | One level of threaded reply minimum. |
+| `posts` | projectId, authorId, parentId (nullable), title (top-level posts only, frame D2), body, createdAt | One level of threaded reply minimum. |
 | `files` | projectId, milestoneId, storageRef, uploadedBy, uploadedAt | Shared file space. |
 | `notifications` | userId, taskId, milestoneId, createdAt, readAt | Channel pending OQ-04. |
 
