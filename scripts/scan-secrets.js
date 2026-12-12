@@ -11,7 +11,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const RULES = [
-  ['MongoDB URI with a password', /mongodb(?:\+srv)?:\/\/[^:\s/<>"'`]+:[^@\s<>"'`]+@/g],
+  ['MongoDB URI with a password', /mongodb(?:\+srv)?:\/\/[^:\s/"'`]+:([^@\s"'`]+)@/g], // skipped only if the password is a <placeholder>
   ['Google API key', /AIza[0-9A-Za-z_-]{35}/g],
   ['JSON web token', /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g],
   ['Private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
@@ -32,7 +32,7 @@ const CLIENT_RULES = [
 
 // Values that look like secrets but are fake test fixtures (checked by hand for Issue #33). Each is allowed only
 // in test files; the same value anywhere else is still reported.
-const TEST_FILE = /(^|\/)(server\/tests\/[^/]+\.test\.js|client\/src\/[^/]+\.test\.jsx)\b/;
+const TEST_FILE = /(^|\/)(server\/tests\/[^/]+\.test\.js|client\/src\/[^/]+\.test\.jsx)( @[0-9a-f]+)?$/; // history labels end in " @<blob>"
 const ALLOWED = {
   'test-only-jwt-secret': 'JWT secret of the in-memory test server',
   'Correct-Horse-42': 'password of fake test users',
@@ -43,8 +43,9 @@ const ALLOWED = {
   secret123: 'plaintext password a model test checks is never stored',
   'test-secret': 'JWT secret passed to the config loader test',
   'test-key': 'AI key passed to the config loader test',
+  '${PASSWORD}-wrong': 'template for a wrong password in a sign-in test',
 };
-const PLACEHOLDER = /^(?:<[^>]*>|replace-with[\w-]*|process\.env\.\w+|\$\{[^}]*\}.*|\*+|x+|changeme|example[\w-]*|your[\w-]*)$/i;
+const PLACEHOLDER = /^(?:<[^>]*>|replace-with[\w-]*|process\.env\.\w+|\$\{[^}]*\}|\*+|x+)$/i;
 
 const redact = (s) => `${s.slice(0, 4)}… (${s.length} chars)`;
 const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
@@ -55,7 +56,7 @@ function scan(text, file, rules) {
     for (const m of text.matchAll(re)) {
       const value = m[1] || m[0];
       if (m[1] && PLACEHOLDER.test(value)) continue;
-      if (ALLOWED[value] && TEST_FILE.test(file.replace(/\\/g, '/'))) continue;
+      if (Object.hasOwn(ALLOWED, value) && TEST_FILE.test(file.replace(/\\/g, '/'))) continue;
       const line = text.slice(0, m.index).split('\n').length;
       found.push(`${file}:${line}  ${name}: ${redact(value)}`);
     }
@@ -110,7 +111,8 @@ function checkEnvExample() {
     const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)$/.exec(line);
     if (!m) return;
     const value = m[2].trim();
-    const ok = value === '' || /^\d+$/.test(value) || /<[^>]+>/.test(value) || /^replace-with[\w-]*$/.test(value);
+    const scaffold = value.replace(/<[^>]+>/g, ''); // what is left once every <placeholder> is removed
+    const ok = value === '' || /^\d+$/.test(value) || /^replace-with[\w-]*$/.test(value) || (/<[^>]+>/.test(value) && /^(?:mongodb(?:\+srv)?:\/\/)?[:@/.]*$/.test(scaffold));
     if (!ok) found.push(`.env.example:${i + 1}  ${m[1]} is not a placeholder: ${redact(value)}`);
   });
   return found;
