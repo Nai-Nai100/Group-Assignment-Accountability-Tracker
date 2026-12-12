@@ -15,7 +15,7 @@ two checks a program can't do (a real keyboard walkthrough and a screen-reader r
 | Status by symbol and text, not colour alone | **Pass** | Same check: a symbol hidden from screen readers (`aria-hidden`) must have visible text beside it, unless it is the icon of a named button. Task states use `ProgressChip` (symbol + "Not started" / "In progress" / "Complete"); objective, document and allocation states use symbol + text too. No state is shown by colour alone in the CSS. |
 | Allocation reason and task status readable by assistive technology (A9, B6, B7, B9) | **Pass (automated); screen-reader run pending the owner** | The reason is plain text after a visible label on A9 (`Reason:`), B6 and B7 (`Allocation reason:`). On B9 it is a cell under a `scope="col"` header "Allocation reason", in a table with a caption and row headers. Status is the `ProgressChip` text. Each screen's tests read these by role and text. |
 | Primary flows keyboard operable | **Pass (automated); walkthrough pending the owner** | Every click handler in the app is on a native `button` or `a href` (none on `div`, `span` or similar), so everything clickable is reachable and works with Enter or Space. No positive `tabindex` (checked on every screen state). The focus ring (`*:focus-visible`, 2px `--focus`) is never removed and meets 3:1 in both themes. Wide tables are in a focusable, named scroll box. Unavailable buttons use `aria-disabled`, so they stay focusable and say why. Zoom isn't blocked. |
-| Automated checker on every primary screen in both themes, no AA violations | **Pass, with the two checks above instead of axe** | axe-core would be a new dev dependency, which needs a human decision (CLAUDE.md). The contrast script covers both themes from the tokens; the screen check covers names, references, ids, tab order and status text on every tested screen state. jsdom has no layout, so contrast is checked from the CSS, not from the page. |
+| Automated checker on every primary screen in both themes, no AA violations | **Pass, with the two checks above instead of axe** | axe-core would be a new dev dependency; the owner decided not to add it (no new dependency this late, decision on #32). The contrast script covers both themes from the tokens; the screen check covers names, references, ids, tab order and status text on every tested screen state. jsdom has no layout, so contrast is checked from the CSS, not from the page. |
 
 ## Findings and fixes
 
@@ -69,5 +69,4 @@ before each test file's `cleanup()`, while the screen is still there.
 2. **Screen-reader check on A9, B6, B7 and B9** (NVDA with Firefox or Chrome on Windows, or VoiceOver on macOS). On each,
    check that the task status is read as text ("In progress", not "black circle"), the allocation reason is read with
    its label, and on B9 the reason cell is announced with its "Allocation reason" column header.
-3. **Optional: axe.** If you'd like axe-core run as well, it would be a new dev dependency for the client tests. Say so
-   and it can be added in its own Issue.
+3. **axe: not added** (owner decision on #32: no new dependency this late). The two checks above stand in for it.
