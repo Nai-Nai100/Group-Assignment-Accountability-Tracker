@@ -14,6 +14,7 @@ const ProgressUpdate = require('../src/models/ProgressUpdate');
 const Post = require('../src/models/Post');
 const SharedFile = require('../src/models/SharedFile');
 const Notification = require('../src/models/Notification');
+const Profile = require('../src/models/Profile');
 
 // Issue #30 (TMP-22): one authorization and project-isolation suite over every project-scoped endpoint
 // (RC-02, RC-03, RC-07). Run alone with `npm run test:authz`.
@@ -134,6 +135,7 @@ beforeAll(async () => {
   await as(u.omar, request(app).post(`${A}/files`)).set('Content-Type', 'application/octet-stream').set('X-File-Name', 'notes.txt').set('X-Milestone-Id', milestone.id).send(Buffer.from('notes')).expect(201);
   const file = await SharedFile.findOne({ projectId: projA._id });
   await Notification.create({ userId: u.lena._id, projectId: projA._id, taskId: task._id, milestoneId: milestone._id, createdAt: new Date() });
+  await Profile.create({ userId: u.priya._id, projectId: projA._id, strengths: ['Kubernetes'], wantToPractice: [] });
   ids = {
     milestone: milestone.id, taskId: task.id, proposedTaskId: proposed.id, updateId: update.id, postId: post.id, fileId: file.id, omar: u.omar.id,
     objective: objective.id,
@@ -260,13 +262,16 @@ describe('RC-03: user-scoped and list endpoints', () => {
 });
 
 describe("RC-03: project B's own path never returns or changes A's data", () => {
-  // Every GET that takes no child id, called by B's lead on B. A missing project filter would leak A's data here.
+  // Every GET that takes no child id, called on B by B's lead, and (where members may) by Lena, who is on both
+  // projects and has her own task, evidence and notification on A. A missing project filter would leak A's data here.
   const reads = ENDPOINTS.filter((e) => e.method === 'get' && !e.cross);
-  test.each(reads.map((e) => [label(e), e]))("%s: no trace of A's data", async (_, e) => {
-    const res = await fire(e, u.kai, projB);
+  const callers = [...reads.map((e) => ["B's lead", 'kai', e]), ...reads.filter((e) => !e.lead).map((e) => ['a member of both', 'lena', e])];
+  test.each(callers.map(([who, key, e]) => [label(e), who, key, e]))("%s, as %s: no trace of A's data", async (_, __, key, e) => {
+    const res = await fire(e, u[key], projB);
     expect([200, 404]).toContain(res.status);
     const text = JSON.stringify(res.body) + (res.text || '');
-    const marks = [...Object.values(ids).filter((id) => id !== ids.omar), projA.id, '111111', 'Transit study', 'syllabus', 'assignment', 'Our plan', 'notes.txt', 'proof.txt', 'Design a relational schema', 'Lena task.'];
+    // Priya and Omar are only on A; Kubernetes is only in Priya's A profile.
+    const marks = [...Object.values(ids), u.priya.id, 'Priya', 'Omar', 'Kubernetes', projA.id, '111111', 'Transit study', 'syllabus', 'assignment', 'Our plan', 'notes.txt', 'proof.txt', 'Design a relational schema', 'Lena task.'];
     expect({ endpoint: label(e), leaked: marks.filter((m) => text.includes(m)) }).toEqual({ endpoint: label(e), leaked: [] });
   });
 
