@@ -34,17 +34,19 @@ const TEXT = [
   ['accent-text', 'accent', 'primary buttons and the current sidebar item'],
   ['surface', 'text', 'skill chips (strengths)'],
   ['error-text', 'error-bg', 'error alerts'],
+  ['text', 'error-bg', 'unread reminders in the notifications panel (title, body, "Open task")'],
   ['error-text', 'surface', 'error text in a card'],
   ['surface', 'error-text', 'unread notification count'],
 ];
 const UI = [
-  ['input-border', 'surface', 'input, select and drop-zone borders on a card'],
+  ['input-border', 'surface', 'input and select borders on a card'],
   ['input-border', 'bg', 'input borders on the page'],
   ['input-border', 'bar', 'input borders in the top bar'],
   ['focus', 'bg', 'focus ring on the page'],
   ['focus', 'surface', 'focus ring in a card'],
   ['focus', 'bar', 'focus ring in the top bar and sidebar'],
   ['text', 'surface', 'chip and status-tag outlines'],
+  ['accent-border', 'bar', 'current sidebar item: the inset bar beside the sidebar background (a cue besides the fill)'],
   ['surface', 'text', 'focus ring (currentColor) on the remove button inside a strength chip'],
 ];
 

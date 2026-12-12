@@ -8,7 +8,7 @@ two checks a program can't do (a real keyboard walkthrough and a screen-reader r
 
 | Acceptance criterion / check | Result | Evidence |
 |---|---|---|
-| Both themes meet AA contrast: 4.5:1 for normal text, 3:1 for large text and for borders and focus rings | **Pass** | `node scripts/check-contrast.js` reads the theme tokens from `client/src/index.css` and checks every colour pair the stylesheet draws, in both themes. Lowest text pairs: light `--muted` on `--bg` 5.03:1, dark `--muted` on `--surface` 6.15:1. Lowest borders: light `--input-border` on `--bg` 3.24:1, dark on `--surface` 3.26:1. It also checks that the system-dark and toggle-dark blocks define the same colours. |
+| Both themes meet AA contrast: 4.5:1 for normal text, 3:1 for large text and for borders and focus rings | **Pass** | `node scripts/check-contrast.js` reads the theme tokens from `client/src/index.css` and checks every colour pair the stylesheet draws (the list was completed after accessibility-checker found two missing pairs, both passing), in both themes. Lowest text pairs: light `--muted` on `--bg` 5.03:1, dark `--muted` on `--surface` 6.15:1. Lowest borders: light `--input-border` on `--bg` 3.24:1, dark on `--surface` 3.26:1. It also checks that the system-dark and toggle-dark blocks define the same colours. |
 | The inline add-item labels that failed at 4.44:1 in the prototype (A7/A8, SDD 6.3) | **Pass** | In the app they are `.add-strip label`: `--text` on `--bar`, 12.90:1 light and 12.83:1 dark. The prototype's failing colour isn't used. |
 | All form controls are labelled | **Pass** | `client/src/a11yAudit.js` runs after **every** client test (231 with the tests of the check itself), on whatever the test left on screen: loaded, empty, error and after-action states of every screen. Every input, select, textarea, button and link must have an accessible name. |
 | Labels and descriptions point at the right element | **Pass** | Same check: every `aria-labelledby`, `aria-describedby`, `aria-controls` and `label for` points at an id that exists, and no id is used twice. A collapsed button may control a panel that isn't rendered yet (`aria-expanded="false"`), as ARIA and axe allow. |
@@ -19,10 +19,21 @@ two checks a program can't do (a real keyboard walkthrough and a screen-reader r
 
 ## Findings and fixes
 
-No WCAG 2.1 AA failure was found in the app, so no app code changed.
+The automated checks found no failure. The accessibility-checker review of this audit found two, both fixed here:
+
+- **F1: Task detail (B7/B8) couldn't be reached in the app, which broke Flow B.** `App.jsx` worked out the task id from `#/projects/:id/tasks/:taskId` but never passed it to `ProjectPage`, so every "Open task" link (My tasks, Team progress, reminders) showed My tasks again. This dates from #24; Task detail's tests rendered it on its own, so they never went through the route. Fixed by passing `itemId`, with an App-level route test.
+- **F2: Focus could be lost while a form was sending (WCAG 2.4.3).** Sign in, Create project, Join (signed out) and Join with a code used the native `disabled` while busy; a focused button that becomes disabled drops focus to the page in Chromium. They now use `aria-disabled` and ignore presses while busy, as the other screens already did, with tests that focus stays and a second press sends nothing.
 
 - **Brand colour on the page background (not a failure).** `--brand` on `--bg` is 4.30:1 in the light theme, below 4.5:1. The app never draws it there: `--brand` is used only for the 11px eyebrow in the top bar (`--bar`, 5.06:1 light, 8.88:1 dark). The contrast script says so next to the pair; if `--brand` is ever used on the page background, that colour has to change.
 - **Unavailable buttons are 70% opacity.** WCAG 1.4.3 doesn't apply to inactive controls. They are still focusable and named, and the reason they're unavailable is given in text.
+
+### Suggestions not taken (not failures; for the owner)
+
+- A page title per screen (`document.title`). One title for the whole app meets 2.4.2, but only just.
+- A "skip to content" link. The header, navigation and main landmarks already meet 2.4.1.
+- On A9 the heading's description reads the whole state card, including the "Propose allocation" button text; it could point at the state text only.
+- The notifications heading comes before the page heading in the page order. Allowed, slightly odd when moving by headings.
+- The unavailable Extract button explains why it is unavailable; it could keep full contrast instead of 70% opacity.
 
 ## Checking that the checks can fail
 
