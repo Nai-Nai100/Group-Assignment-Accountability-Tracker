@@ -85,9 +85,9 @@ describe('Course documents (A6b)', () => {
     const disclosure = document.getElementById('ai-disclosure');
     expect(extractButton().parentElement.previousElementSibling).toBe(disclosure);
     expect(disclosure).toBeVisible();
-    expect(disclosure).toHaveTextContent(/Uploaded documents and your professor's notes are sent to a third-party AI service/);
-    expect(disclosure).toHaveTextContent(/visible only to your team/);
-    expect(disclosure).toHaveTextContent(/not used for anything else/);
+    expect(disclosure).toHaveTextContent(/The text of uploaded documents and your professor's notes is sent to Google's Gemini API/);
+    expect(disclosure).toHaveTextContent(/On the free tier, Google may use it to improve its services\./);
+    expect(disclosure).toHaveTextContent(/shows it only to your team and uses it for nothing else/);
   });
 
   test('the extract button is aria-disabled (still focusable) and described by the disclosure and hint', async () => {
@@ -97,7 +97,7 @@ describe('Course documents (A6b)', () => {
     const button = extractButton();
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).not.toBeDisabled();
-    expect(button).toHaveAccessibleDescription(/third-party AI service.*Upload both documents to continue \(1 of 2\)\./);
+    expect(button).toHaveAccessibleDescription(/Google's Gemini API.*Upload both documents to continue \(1 of 2\)\./);
   });
 
   test('each file input is described by its state and the disclosure', async () => {
@@ -105,10 +105,10 @@ describe('Course documents (A6b)', () => {
     renderDocs(LEAD);
     await loaded();
     expect(screen.getByLabelText('Replace the assignment prompt')).toHaveAccessibleDescription(
-      /Uploaded: prompt\.pdf \(2 KB\).*third-party AI service/,
+      /Uploaded: prompt\.pdf \(2 KB\).*Google's Gemini API/,
     );
     expect(screen.getByLabelText('Choose the course syllabus file')).toHaveAccessibleDescription(
-      /No file uploaded.*third-party AI service/,
+      /No file uploaded.*Google's Gemini API/,
     );
   });
 
@@ -454,7 +454,9 @@ describe('Extract learning objectives (#18, US-09, RC-04, RC-12)', () => {
     walk(root);
     expect(files.some((f) => f.endsWith('CourseDocuments.jsx'))).toBe(true);
     for (const f of files) {
-      expect(readFileSync(f, 'utf8'), f).not.toMatch(/generativelanguage|gemini|GEMINI_API_KEY|x-goog-api-key|AIza/i);
+      // The disclosure names "Google's Gemini API" for users (owner decision, #33); the endpoint, key, key header,
+      // env variable and model ids stay server-side.
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(/generativelanguage|gemini-\d|GEMINI_API_KEY|x-goog-api-key|AIza/i);
     }
   });
 });
