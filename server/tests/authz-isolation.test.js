@@ -30,6 +30,7 @@ let u; // priya: lead of A; lena: member of A and of B; omar: member of A; kai: 
 let projA;
 let projB;
 let ids; // A's resources
+let bTask; // B's own active task, assigned to Lena
 
 // Every project-scoped endpoint. `lead`: lead-only (RC-02). `cross`: the endpoint takes a child id, so A's ids are
 // also tried through B's path. `send` gives each request a valid body.
@@ -135,7 +136,12 @@ beforeAll(async () => {
   await Notification.create({ userId: u.lena._id, projectId: projA._id, taskId: task._id, milestoneId: milestone._id, createdAt: new Date() });
   ids = {
     milestone: milestone.id, taskId: task.id, proposedTaskId: proposed.id, updateId: update.id, postId: post.id, fileId: file.id, omar: u.omar.id,
+    objective: objective.id,
   };
+  // B's own data, so the checks that run after a task, objective or milestone lookup are reached through B's path.
+  const bMilestone = await Milestone.create({ projectId: projB._id, title: 'Outline', dueDate: new Date('2027-02-01T00:00:00Z') });
+  const bObjective = await Objective.create({ projectId: projB._id, text: 'Load testing', status: 'accepted' });
+  bTask = await Task.create({ projectId: projB._id, milestoneId: bMilestone._id, assigneeId: u.lena._id, objectiveIds: [bObjective._id], status: 'active', reason: 'B task.' });
 });
 
 afterAll(async () => {
@@ -250,5 +256,46 @@ describe('RC-03: user-scoped and list endpoints', () => {
     const before = await snapshot();
     await request(app).patch(`/api/notifications/${note.id}/read`).set('Authorization', bearer(u.omar)).expect(404);
     expect(await snapshot()).toEqual(before);
+  });
+});
+
+describe("RC-03: project B's own path never returns or changes A's data", () => {
+  // Every GET that takes no child id, called by B's lead on B. A missing project filter would leak A's data here.
+  const reads = ENDPOINTS.filter((e) => e.method === 'get' && !e.cross);
+  test.each(reads.map((e) => [label(e), e]))("%s: no trace of A's data", async (_, e) => {
+    const res = await fire(e, u.kai, projB);
+    expect([200, 404]).toContain(res.status);
+    const text = JSON.stringify(res.body) + (res.text || '');
+    const marks = [...Object.values(ids).filter((id) => id !== ids.omar), projA.id, '111111', 'Transit study', 'syllabus', 'assignment', 'Our plan', 'notes.txt', 'proof.txt', 'Design a relational schema', 'Lena task.'];
+    expect({ endpoint: label(e), leaked: marks.filter((m) => text.includes(m)) }).toEqual({ endpoint: label(e), leaked: [] });
+  });
+
+  test("B's lead deleting a course document on B can't remove A's: 404 and nothing changes", async () => {
+    await refused(ENDPOINTS.find((e) => e.method === 'delete' && e.path.endsWith('/documents/:kind')), u.kai, projB, 404);
+  });
+});
+
+describe('RC-03: ids sent in a body or header, and mixed ids in a path', () => {
+  const path = (end) => `/api/projects/:projectId${end}`;
+  test("B's lead uploading to B under A's milestone: 400 and nothing changes", async () => {
+    await refused(ENDPOINTS.find((e) => e.method === 'post' && e.path.endsWith('/files')), u.kai, projB, 400);
+  });
+
+  test("B's lead saving B's objectives with A's objective id: 400 and A's objective is untouched", async () => {
+    const e = { method: 'put', path: path('/objectives'), send: json(() => ({ objectives: [{ id: ids.objective, text: 'Hijacked' }] })) };
+    await refused(e, u.kai, projB, 400);
+  });
+
+  test("A's lead reassigning a proposed task to someone outside A: 400 and nothing changes", async () => {
+    const e = { method: 'patch', path: path('/allocation/tasks/:proposedTaskId'), send: json(() => ({ assigneeId: u.kai.id })) };
+    await refused(e, u.priya, projA, 400);
+  });
+
+  test.each([
+    ['edits', 'patch', '', json({ note: 'changed' })],
+    ['deletes', 'delete', '', undefined],
+    ['downloads', 'get', '/file', undefined],
+  ])("Lena %s A's evidence through her own task on B: 404 and nothing changes", async (_, method, end, send) => {
+    await refused({ method, path: path(`/tasks/${bTask.id}/evidence/:updateId${end}`), send }, u.lena, projB, 404);
   });
 });
