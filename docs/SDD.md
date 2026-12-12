@@ -395,8 +395,10 @@ OQ-01 - Objective Extraction Method                       Decided (2026-11, conf
                                                             a matching skill gets the task, else a member with a
                                                             matching strength, else any member. Tasks are shared
                                                             equally between all members, remainder spread one each.
-                                                            Proposed tasks go to the earliest milestone; the lead
-                                                            moves them in review. Details: ARCHITECTURE.md Section 8.
+                                                            Proposed tasks go to the earliest milestone; in review
+                                                            the lead reassigns members, not milestones. Moving tasks
+                                                            between milestones is future work. Details:
+                                                            ARCHITECTURE.md Section 8.
 OQ-03 - Contested Objectives                                Decided (2026-12): the member with fewer tasks gets it;
                                                             if still tied, members take turns as objectives are
                                                             processed.
