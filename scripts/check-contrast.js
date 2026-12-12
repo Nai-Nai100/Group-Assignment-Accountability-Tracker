@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // WCAG 2.1 AA contrast check for Issue #32 (RC-09). No dependencies: run from the repo root.
 //
-//   node scripts/check-contrast.js
+//   node scripts/check-contrast.js [path/to/index.css]
 //
 // Reads the theme tokens from client/src/index.css (light, and dark from the theme toggle), and checks every
 // text/background pair the stylesheet uses at 4.5:1, and borders and the focus ring at 3:1 (WCAG 1.4.3, 1.4.11).
 // Also checks the system-dark block defines the same colours as the toggle's dark block. Exits 1 on any failure.
 const fs = require('fs');
 
-const css = fs.readFileSync('client/src/index.css', 'utf8');
+const css = fs.readFileSync(process.argv[2] || 'client/src/index.css', 'utf8'); // optional path, used by the tests
 const block = (start) => {
   const i = css.indexOf(start);
   if (i < 0) throw new Error(`index.css has no block starting ${start}`);
