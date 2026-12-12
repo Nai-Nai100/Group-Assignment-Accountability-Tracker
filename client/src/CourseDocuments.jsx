@@ -277,8 +277,9 @@ export default function CourseDocuments({ token, project, onSignOut }) {
 
           {/* RC-08: shown before any upload, directly above the extract button (frame A6b). */}
           <p className="disclosure" id="ai-disclosure">
-            Uploaded documents and your professor&apos;s notes are sent to a third-party AI service to extract learning
-            objectives. They are visible only to your team and are not used for anything else.
+            The text of uploaded documents and your professor&apos;s notes is sent to Google&apos;s Gemini API to extract
+            learning objectives. On the free tier, Google may use it to improve its services. This app shows it only to
+            your team and uses it for nothing else.
           </p>
           <div className="actions extract">
             {/* aria-disabled, not disabled: it stays focusable so its disclosure and hint are announced; extract()
