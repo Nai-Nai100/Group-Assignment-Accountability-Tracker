@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -19,9 +19,15 @@ describe('check-contrast.js', () => {
     const css = readFileSync(join(repoRoot, 'client/src/index.css'), 'utf8');
     const changed = css.replace(/--muted:\s*[^;]+;/, '--muted: #8a9097;'); // first --muted is the light theme
     expect(changed).not.toBe(css);
-    const file = join(mkdtempSync(join(tmpdir(), 'contrast-')), 'index.css');
+    const dir = mkdtempSync(join(tmpdir(), 'contrast-'));
+    const file = join(dir, 'index.css');
     writeFileSync(file, changed);
-    const result = runCheck(file);
+    let result;
+    try {
+      result = runCheck(file);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
     expect(result.stdout).toMatch(/FAIL .*--muted on --bg/);
     expect(result.status).toBe(1);
   });
