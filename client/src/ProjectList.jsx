@@ -31,6 +31,7 @@ export default function ProjectList({ token, onSignOut, onCreate, onChanged, use
 
   async function joinByCode(e) {
     e.preventDefault();
+    if (joining) return; // the button is never disabled, so keyboard focus stays on it (WCAG 2.4.3)
     setJoinError('');
     setJoined('');
     setJoining(true);
@@ -142,7 +143,7 @@ export default function ProjectList({ token, onSignOut, onCreate, onChanged, use
           </p>
         )}
         <div>
-          <button type="submit" disabled={joining}>
+          <button type="submit" aria-disabled={joining || undefined}>
             {joining ? 'Joining…' : 'Join'}
           </button>
         </div>

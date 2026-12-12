@@ -12,6 +12,7 @@ export default function CreateProject({ token, onCreated, onCancel, onSignOut })
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (busy) return; // the button is never disabled, so keyboard focus stays on it (WCAG 2.4.3)
     setError('');
     setBusy(true);
     try {
@@ -64,7 +65,7 @@ export default function CreateProject({ token, onCreated, onCancel, onSignOut })
           </p>
         )}
         <div className="actions">
-          <button type="submit" disabled={busy}>
+          <button type="submit" aria-disabled={busy || undefined}>
             {busy ? 'Creating…' : 'Create project'}
           </button>
           <button type="button" className="secondary" onClick={onCancel}>

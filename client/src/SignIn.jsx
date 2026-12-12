@@ -13,6 +13,7 @@ export default function SignIn({ onSignedIn, onJoin }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (busy) return; // the button is never disabled, so keyboard focus stays on it (WCAG 2.4.3)
     setError('');
     setBusy(true);
     try {
@@ -70,7 +71,7 @@ export default function SignIn({ onSignedIn, onJoin }) {
               Error: {error}
             </p>
           )}
-          <button type="submit" disabled={busy}>
+          <button type="submit" aria-disabled={busy || undefined}>
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
           <p className="note">There is no public sign-up. Team members join with a code from their team lead.</p>
