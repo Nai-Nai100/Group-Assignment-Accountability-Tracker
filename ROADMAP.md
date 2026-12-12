@@ -49,7 +49,7 @@ These need a human decision before the listed work can finish. Issues carrying t
 
 ## After the MVP (not planned work)
 
-Recorded so they are not lost, **not** to be built now: automatic contribution signals from GitHub or document history (DD-04), email or mobile push channels if OQ-04 chooses in-app only, richer allocation tuning once real teams have used it.
+Recorded so they are not lost, **not** to be built now: automatic contribution signals from GitHub or document history (DD-04), email or mobile push channels if OQ-04 chooses in-app only, richer allocation tuning once real teams have used it, moving proposed tasks between milestones during allocation review (Issue #29 decision; in the MVP every task stays on the earliest upcoming milestone).
 
 ## How work moves
 
