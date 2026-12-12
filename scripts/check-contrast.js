@@ -24,9 +24,9 @@ const systemDark = { ...light, ...block(":root:not([data-theme='light']) {") };
 const TEXT = [
   ['text', 'bg', 'body text on the page'],
   ['text', 'surface', 'text in cards, inputs, chips, secondary buttons, disclosure'],
-  ['text', 'bar', 'text in the top bar and sidebar'],
+  ['text', 'bar', 'text in the top bar and sidebar, and the inline add-item labels (.add-strip, A7/A8, SDD 6.3)'],
   ['muted', 'bg', 'hints and meta text on the page'],
-  ['muted', 'surface', 'hints, meta text, placeholders and inline add-item labels (A7/A8, SDD 6.3) in cards and inputs'],
+  ['muted', 'surface', 'hints, meta text and placeholders in cards and inputs'],
   ['muted', 'bar', 'meta text in the top bar and sidebar'],
   // --brand is used only by `.topbar-title .eyebrow`, inside `.topbar` (background --bar). It is never drawn on
   // --bg (4.30:1 in light) or --surface: if it ever is, add that pair here and fix the colour.
