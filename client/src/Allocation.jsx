@@ -187,7 +187,12 @@ export default function Allocation({ token, project, onSignOut }) {
                               id={`assignee-${t.id}`}
                               aria-describedby={`objective-${t.id}`}
                               value={choice[t.id] ?? t.assigneeId}
-                              onChange={(e) => setChoice((c) => ({ ...c, [t.id]: e.target.value }))}
+                              onChange={(e) => {
+                                // Read the value now: React may run the updater later, after it has put the
+                                // select back to its old value, and the pick would be lost (Issue #75).
+                                const picked = e.target.value;
+                                setChoice((c) => ({ ...c, [t.id]: picked }));
+                              }}
                             >
                               {data.members.map((m) => (
                                 <option key={m.id} value={m.id}>

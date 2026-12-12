@@ -41,6 +41,42 @@ beforeEach(reset);
 afterEach(reset);
 
 describe('Proposed allocation (A9-A11)', () => {
+  // Issue #75. Keep this test first: later in the file React runs the render's effects straight away, and the gap
+  // it needs never opens. A pick made after the tasks appear but before React runs that render's effects (the
+  // heading focus) must not be lost. React then runs the state updater after it has put the select back to its old
+  // value. Under a busy full suite, AC2 sometimes picked in that gap; here the pick is made in it every time.
+  test('a member picked straight after the tasks appear is kept, and Reassign sends it', async () => {
+    const fetchMock = stubApi({
+      'GET ': () => json(200, PROPOSED),
+      'PATCH /tasks/t1': () => json(200, { task: { ...TASKS[0], assigneeId: 'u2', reassigned: true } }),
+    });
+    let effectsPending;
+    const actEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false; // as inside findBy*, which is where AC2's tasks appear
+    try {
+      renderPage();
+      await new Promise((resolve) => {
+        const observer = new MutationObserver(() => {
+          const select = document.querySelector('select');
+          if (!select) return;
+          observer.disconnect();
+          effectsPending = document.activeElement === document.body; // the heading isn't focused yet
+          select.value = 'u2';
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          screen.getByRole('button', { name: 'Reassign task 1' }).click();
+          resolve();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      });
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+    }
+    expect(effectsPending).toBe(true); // otherwise this test no longer reaches the case it guards
+    await waitFor(() => expect(calls(fetchMock, 'PATCH')).toHaveLength(1));
+    expect(JSON.parse(calls(fetchMock, 'PATCH')[0][1].body)).toEqual({ assigneeId: 'u2' });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Reassigned to Lena.'));
+  });
+
   test('AC1: each task shows its objective, assignee, milestone and reason as visible text; state and workload are text', async () => {
     stubApi({ 'GET ': () => json(200, PROPOSED) });
     renderPage();
