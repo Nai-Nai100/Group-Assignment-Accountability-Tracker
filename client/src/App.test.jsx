@@ -99,3 +99,37 @@ describe('signed in', () => {
     expect(sessionStorage.getItem('token')).toBeNull();
   });
 });
+
+// Issue #32: #/projects/:id/tasks/:taskId must open task detail (B7), not My tasks, so "Open task" links work.
+describe('task detail address', () => {
+  const TASK = { id: 't1', objective: 'Design a relational schema', reason: 'Assigned to Lena.', progress: 'not_started', milestone: { title: 'Draft', dueDate: '2027-01-05T00:00:00.000Z' }, assignee: { id: 'u-lena', name: 'Lena' }, canEdit: false, updates: [] };
+  const routes = {
+    '/api/notifications': { notifications: [] },
+    '/api/projects': PROJECTS,
+    '/api/projects/2': { project: { id: '2', name: 'Bridge report', role: 'member' } },
+    '/api/projects/2/tasks/mine': { accepted: true, tasks: [TASK] },
+    '/api/projects/2/tasks/t1': { task: TASK },
+  };
+  const taskHeading = () => screen.findByRole('heading', { level: 1, name: 'Design a relational schema' });
+
+  beforeEach(() => {
+    sessionStorage.setItem('token', 'tok123');
+    vi.stubGlobal('fetch', vi.fn((url) => (routes[url] ? json(200, routes[url]) : json(404, { error: 'Not found.' }))));
+  });
+
+  test('opening #/projects/:id/tasks/:taskId shows the task detail, not My tasks', async () => {
+    window.location.hash = '#/projects/2/tasks/t1';
+    render(<App />);
+    expect(await taskHeading()).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'My tasks' })).toBeNull();
+  });
+
+  test('following "Open task" from My tasks lands on the task detail', async () => {
+    window.location.hash = '#/projects/2/tasks';
+    render(<App />);
+    await screen.findByRole('heading', { level: 1, name: 'My tasks' });
+    const link = screen.getByRole('link', { name: 'Open task: Design a relational schema' });
+    window.location.hash = link.getAttribute('href'); // jsdom does not navigate on click; this is what the click does
+    expect(await taskHeading()).toBeInTheDocument();
+  });
+});
