@@ -61,7 +61,7 @@ before each test file's `cleanup()`, while the screen is still there.
 ## For the owner: checks that need a person
 
 1. **Keyboard-only walkthrough of Flows A, B and C**, in both themes, in a real browser. With the mouse put away, use
-   Tab, Shift+Tab, Enter, Space and Escape to: sign up and create a project, invite, upload documents and extract
+   Tab, Shift+Tab, Enter, Space and Escape to: sign in (as a seeded account; there is no public sign-up, RC-01) and create a project, invite, upload documents and extract
    objectives, review objectives, add milestones and skills, propose, reassign and accept the allocation (Flow A); join,
    set skills, open My tasks and a task, complete it with evidence, open Team progress (Flow B); open and close the
    notifications panel and follow a reminder (Flow C). Check that focus is always visible, never lost or trapped, and
