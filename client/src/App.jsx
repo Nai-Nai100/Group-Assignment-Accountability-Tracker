@@ -123,6 +123,7 @@ export default function App() {
         token={token}
         projectId={route.projectId}
         screen={route.screen}
+        itemId={route.itemId}
         onSignOut={signOut}
         userName={userName}
         projectCount={projectCount}

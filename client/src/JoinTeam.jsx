@@ -15,6 +15,7 @@ export default function JoinTeam({ onJoined, onBack }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (busy) return; // the button is never disabled, so keyboard focus stays on it (WCAG 2.4.3)
     setError('');
     setBusy(true);
     try {
@@ -104,7 +105,7 @@ export default function JoinTeam({ onJoined, onBack }) {
               Error: {error}
             </p>
           )}
-          <button type="submit" disabled={busy}>
+          <button type="submit" aria-disabled={busy || undefined}>
             {busy ? 'Joining…' : 'Join team'}
           </button>
         </form>
