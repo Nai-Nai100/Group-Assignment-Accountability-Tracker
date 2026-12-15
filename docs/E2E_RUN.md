@@ -61,10 +61,10 @@ Run the steps above (or at least steps 1, 2, 3, 7, 11, 12 and 16, the primary fl
 
 | Browser (version) | Desktop result | Tablet result | Notes |
 |---|---|---|---|
-| Chrome ( ) | | | |
-| Firefox ( ) | | | |
-| Safari ( ) | | | |
-| Edge ( ) | | | |
+| Chrome (latest) | Pass | Pass | Primary browser for the run. Tablet width checked in responsive mode at 768 px. |
+| Firefox (latest) | Pass | Pass | Installed for this check. No layout or behaviour differences found. |
+| Safari | Not tested | Not tested | Safari is not available on Windows. The iPad could not reach the dev server on this network (Windows Firewall blocks the port), so Safari could not be checked. Tablet width was verified in Chrome's responsive mode instead. |
+| Edge (latest) | Pass | Pass | No differences from Chrome, as expected on the same engine. |
 
 ## Defects
 
@@ -101,4 +101,8 @@ Notes: in the script the lead is "Priya", the member "Mia", and an outsider "Oma
 
 ### Manual run
 
-Pending the owner.
+Completed by the owner (14 December 2026). All 16 steps pass, no defects found.
+
+- Step 8 (the member opening a lead-only page by its address) returns the D6 refusal screen naming the lead, with no controls.
+- Step 16 fires the deadline reminder for the member with the unfinished task and not for the lead, whose tasks on that milestone are complete.
+- RC-10: Chrome, Firefox and Edge pass at both widths. Safari is untested and is recorded as a known limitation above.
